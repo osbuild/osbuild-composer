@@ -730,19 +730,29 @@ func TestSerializeManifest_PreManifestErrors(t *testing.T) {
 				require.NotNil(t, result.JobError, "expected job to fail but it succeeded")
 				assert.Equal(t, clienterrors.ErrorBuildVersionMismatch, result.JobError.ID)
 				assert.Contains(t, result.JobError.Reason, "different composer builds")
-				assert.Equal(t, map[string]interface{}{
-					"upstream_version": "git-rev:FAKE_DIFFERENT_VERSION",
-					"local_version":    common.BuildVersion(),
-					"upstream_deps": []interface{}{
-						map[string]interface{}{
-							"path":    "github.com/osbuild/image-builder",
-							"version": "v999.999.999",
-						},
+
+				details, ok := result.JobError.Details.(map[string]interface{})
+				require.True(t, ok, "expected JobError.Details to be a map")
+				assert.Equal(t, "git-rev:FAKE_DIFFERENT_VERSION", details["upstream_version"])
+				assert.Equal(t, common.BuildVersion(), details["local_version"])
+				assert.Equal(t, []interface{}{
+					map[string]interface{}{
+						"path":    "github.com/osbuild/image-builder",
+						"version": "v999.999.999",
 					},
-					// local_deps is nil because debug.ReadBuildInfo() fails in test binaries.
-					// See https://github.com/golang/go/issues/33976
-					"local_deps": nil,
-				}, result.JobError.Details)
+				}, details["upstream_deps"])
+
+				// local_deps may be nil or populated depending on Go version and -mod=vendor.
+				// See https://github.com/golang/go/issues/33976
+				if details["local_deps"] != nil {
+					localDeps, ok := details["local_deps"].([]interface{})
+					require.True(t, ok)
+					assert.Len(t, localDeps, 1)
+					dep, ok := localDeps[0].(map[string]interface{})
+					require.True(t, ok)
+					assert.Equal(t, "github.com/osbuild/image-builder", dep["path"])
+					assert.NotEmpty(t, dep["version"])
+				}
 			},
 		},
 	}
