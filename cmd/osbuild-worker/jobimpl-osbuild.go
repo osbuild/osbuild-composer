@@ -587,7 +587,6 @@ func (impl *OSBuildJobImpl) Run(job worker.Job) error {
 		return err
 	}
 
-	logWithId.Infof("Extra env: %q", extraEnv)
 	opts := &osbuild.OSBuildOptions{
 		Exports:    exports,
 		StoreDir:   impl.Store,
