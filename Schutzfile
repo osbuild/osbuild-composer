@@ -9,7 +9,7 @@
   "fedora-44": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     },
     "repos": [
@@ -52,84 +52,91 @@
   "rhel-8.4": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-8.8": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-8.9": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-8.10": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-9.2": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-9.3": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-9.4": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-9.5": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-9.6": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-9.7": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-9.8": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "rhel-9.9": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
+      }
+    }
+  },
+  "rhel-9.10": {
+    "dependencies": {
+      "osbuild": {
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     },
     "repos": [
@@ -139,34 +146,34 @@
           {
             "title": "RHEL-9-RPMREPO-NIGHTLY-BaseOS",
             "name": "baseos",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-x86_64-baseos-n9.9-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-x86_64-baseos-n9.10-20261129"
           },
           {
             "title": "RHEL-9-RPMREPO-NIGHTLY-AppStream",
             "name": "appstream",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-x86_64-appstream-n9.9-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-x86_64-appstream-n9.10-20261129"
           },
           {
             "title": "RHEL-9-RPMREPO-NIGHTLY-CRB",
             "name": "crb",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-x86_64-crb-n9.9-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-x86_64-crb-n9.10-20261129"
           }
         ],
         "aarch64": [
           {
             "title": "RHEL-9-RPMREPO-NIGHTLY-BaseOS",
             "name": "baseos",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-aarch64-baseos-n9.9-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-aarch64-baseos-n9.10-20261129"
           },
           {
             "title": "RHEL-9-RPMREPO-NIGHTLY-AppStream",
             "name": "appstream",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-aarch64-appstream-n9.9-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-aarch64-appstream-n9.10-20261129"
           },
           {
             "title": "RHEL-9-RPMREPO-NIGHTLY-CRB",
             "name": "crb",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-aarch64-crb-n9.9-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el9/el9-aarch64-crb-n9.10-20261129"
           }
         ]
       }
@@ -175,14 +182,14 @@
   "rhel-10.0": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
-  "rhel-10.2": {
+  "rhel-10.3": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       },
       "bootc": {
         "guest-image": {
@@ -199,10 +206,10 @@
       }
     }
   },
-  "rhel-10.3": {
+  "rhel-10.4": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     },
     "repos": [
@@ -212,34 +219,34 @@
           {
             "title": "RHEL-10-RPMREPO-NIGHTLY-BaseOS",
             "name": "baseos",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-x86_64-baseos-n10.3-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-x86_64-baseos-n10.4-20261129"
           },
           {
             "title": "RHEL-10-RPMREPO-NIGHTLY-AppStream",
             "name": "appstream",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-x86_64-appstream-n10.3-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-x86_64-appstream-n10.4-20261129"
           },
           {
             "title": "RHEL-10-RPMREPO-NIGHTLY-CRB",
             "name": "crb",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-x86_64-crb-n10.3-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-x86_64-crb-n10.4-20261129"
           }
         ],
         "aarch64": [
           {
             "title": "RHEL-10-RPMREPO-NIGHTLY-BaseOS",
             "name": "baseos",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-aarch64-baseos-n10.3-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-aarch64-baseos-n10.4-20261129"
           },
           {
             "title": "RHEL-10-RPMREPO-NIGHTLY-AppStream",
             "name": "appstream",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-aarch64-appstream-n10.3-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-aarch64-appstream-n10.4-20261129"
           },
           {
             "title": "RHEL-10-RPMREPO-NIGHTLY-CRB",
             "name": "crb",
-            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-aarch64-crb-n10.3-20261206"
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/rhvpn/el10/el10-aarch64-crb-n10.4-20261129"
           }
         ]
       }
@@ -248,14 +255,14 @@
   "centos-9": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "centos-stream-9": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     },
     "repos": [
@@ -301,14 +308,14 @@
   "centos-10": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     }
   },
   "centos-stream-10": {
     "dependencies": {
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "5ec5cc2a110f65639be48ddae54f2966de8e3f0b"
       }
     },
     "repos": [
