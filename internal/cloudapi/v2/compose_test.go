@@ -910,7 +910,7 @@ func TestGetImageRequests_ImageTypeConversion(t *testing.T) {
 		{
 			requestedImageType: ImageTypesAwsNvidia,
 			requestedDistros:   []string{rhel10},
-			expectedImageType:  "ami-nvidia",
+			expectedImageType:  "ami-nvidia-xz",
 			expectedTargetName: target.TargetNameAWS,
 		},
 		{

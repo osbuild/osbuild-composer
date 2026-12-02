@@ -205,7 +205,7 @@ func imageTypeFromApiImageType(it ImageTypes) string {
 	case ImageTypesAwsHaRhui:
 		return "ec2-ha"
 	case ImageTypesAwsNvidia:
-		return "ami-nvidia"
+		return "ami-nvidia-xz"
 	case ImageTypesAwsSapRhui:
 		return "ec2-sap"
 	case ImageTypesGcp:
