@@ -361,8 +361,8 @@ github.com/oracle/oci-go-sdk/v54 v54.0.0 h1:CDLjeSejv2aDpElAJrhKpi6zvT/zhZCZuXch
 github.com/oracle/oci-go-sdk/v54 v54.0.0/go.mod h1:+t+yvcFGVp+3ZnztnyxqXfQDsMlq8U25faBLa+mqCMc=
 github.com/osbuild/blueprint v1.36.0 h1:Jdn+IabRN2DOZF6RNz+CKdCMlisSxQYnRW1Rdz4bSi4=
 github.com/osbuild/blueprint v1.36.0/go.mod h1:zFiI1IULOe85F/OM8YPhHek7YCpWZENJoxZezJgRvto=
-github.com/osbuild/image-builder v0.274.1-0.20261120140349-482e40f6588d h1:Dqpya7ynZVYTSPIG2P5UEOPt1XaBePdeAc2VUR237jI=
-github.com/osbuild/image-builder v0.274.1-0.20261120140349-482e40f6588d/go.mod h1:1gX2gD4aAiQcOkfMoTQv55pmEZ6Ku7wPpzlKbAPyW20=
+github.com/osbuild/image-builder v0.274.1-0.20261202125316-d2dd5d2c109d h1:tzgAxRR0K18GL1Ga2MGOOG8Up5w67u71epB4l+jFgBE=
+github.com/osbuild/image-builder v0.274.1-0.20261202125316-d2dd5d2c109d/go.mod h1:1gX2gD4aAiQcOkfMoTQv55pmEZ6Ku7wPpzlKbAPyW20=
 github.com/osbuild/osbuild-composer/pkg/splunk_logger v0.0.0-20240814102216-0239db53236d h1:r9BFPDv0uuA9k1947Jybcxs36c/pTywWS1gjeizvtcQ=
 github.com/osbuild/osbuild-composer/pkg/splunk_logger v0.0.0-20240814102216-0239db53236d/go.mod h1:zR1iu/hOuf+OQNJlk70tju9IqzzM4ycq0ectkFBm94U=
 github.com/perimeterx/marshmallow v1.1.5 h1:a2LALqQ1BlHM8PZblsDdidgv1mWi1DgC2UmX50IvK2s=

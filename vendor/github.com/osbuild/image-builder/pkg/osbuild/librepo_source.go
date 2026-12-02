@@ -56,6 +56,10 @@ func (source *LibrepoSource) AddPackage(pkg rpmmd.Package, repos []rpmmd.RepoCon
 		mirror.Secrets = &URLSecrets{
 			Name: "org.osbuild.mtls",
 		}
+	case "org.osbuild.basic_auth":
+		mirror.Secrets = &URLSecrets{
+			Name: "org.osbuild.basic_auth",
+		}
 	}
 
 	item := &LibrepoSourceItem{
