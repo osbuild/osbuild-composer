@@ -51,228 +51,65 @@
       - "geolite2-country"
       - "plymouth"
 
-  anaconda_pkgset: &anaconda_pkgset
-    include:
-      - "aajohan-comfortaa-fonts"
-      - "abattis-cantarell-fonts"
-      - "alsa-firmware"
-      - "alsa-tools-firmware"
-      - "anaconda"
-      - "anaconda-dracut"
-      - "anaconda-install-img-deps"
-      - "atheros-firmware"
-      - "audit"
-      - "bind-utils"
-      - "bitmap-fangsongti-fonts"
-      - "brcmfmac-firmware"
-      - "bzip2"
-      - "cryptsetup"
-      - "curl"
-      - "dbus-x11"
-      - "dejavu-sans-fonts"
-      - "dejavu-sans-mono-fonts"
-      - "device-mapper-persistent-data"
-      - "dnf"
-      - "dracut-config-generic"
-      - "dracut-network"
-      - "ethtool"
-      - "fcoe-utils"
-      - "ftp"
-      - "gdb-gdbserver"
-      - "gdisk"
-      - "glibc-all-langpacks"
-      - "gnome-kiosk"
-      - "google-noto-sans-cjk-ttc-fonts"
-      - "grubby"
-      - "gsettings-desktop-schemas"
-      - "hdparm"
-      - "hexedit"
-      - "hostname"
-      - "initscripts"
-      - "ipmitool"
-      - "iwlwifi-dvm-firmware"
-      - "iwlwifi-mvm-firmware"
-      - "jomolhari-fonts"
-      - "kacst-farsi-fonts"
-      - "kacst-qurn-fonts"
-      - "kbd"
-      - "kbd-misc"
-      - "kdump-anaconda-addon"
-      - "kernel"
-      - "khmeros-base-fonts"
-      - "less"
-      - "libblockdev-lvm-dbus"
-      - "libibverbs"
-      - "libreport-plugin-bugzilla"
-      - "libreport-plugin-reportuploader"
-      - "librsvg2"
-      - "linux-firmware"
-      - "lldpad"
-      - "lohit-assamese-fonts"
-      - "lohit-bengali-fonts"
-      - "lohit-devanagari-fonts"
-      - "lohit-gujarati-fonts"
-      - "lohit-gurmukhi-fonts"
-      - "lohit-kannada-fonts"
-      - "lohit-odia-fonts"
-      - "lohit-tamil-fonts"
-      - "lohit-telugu-fonts"
-      - "lsof"
-      - "madan-fonts"
-      - "mtr"
-      - "mt-st"
-      - "net-tools"
-      - "nfs-utils"
-      - "nmap-ncat"
-      - "nm-connection-editor"
-      - "nss-tools"
-      - "openssh-clients"
-      - "openssh-server"
-      - "ostree"
-      - "pciutils"
-      - "perl-interpreter"
-      - "pigz"
-      - "plymouth"
-      - "prefixdevname"
-      - "python3-pyatspi"
-      - "rdma-core"
-      - "realtek-firmware"
-      - "rit-meera-new-fonts"
-      - "rng-tools"
-      - "rpcbind"
-      - "rpm-ostree"
-      - "rsync"
-      - "rsyslog"
-      - "selinux-policy-targeted"
-      - "sg3_utils"
-      - "sil-abyssinica-fonts"
-      - "sil-padauk-fonts"
-      - "sil-scheherazade-new-fonts"
-      - "smartmontools"
-      - "spice-vdagent"
-      - "strace"
-      - "systemd"
-      - "tar"
-      - "thai-scalable-waree-fonts"
-      - "udisks2"
-      - "udisks2-iscsi"
-      - "usbutils"
-      - "vim-minimal"
-      - "volume_key"
-      - "wget"
-      - "xfsdump"
-      - "xfsprogs"
-      - "xorg-x11-drivers"
-      - "xorg-x11-fonts-misc"
-      - "xorg-x11-server-Xorg"
-      - "xorg-x11-xauth"
-      - "metacity"
-      - "xrdb"
-      - "xz"
-    conditions:
-      "grub common packages anaconda pkgs":
-        when:
-          # grub2 is used on all architectures, except s390x
-          not_arch: "s390x"
-        append:
-          include:
-            - "grub2-tools"
-            - "grub2-tools-extra"
-            - "grub2-tools-minimal"
-      "x86_64 specific anaconda pkgs":
-        when:
-          arch: "x86_64"
-        append:
-          include:
-            - "biosdevname"
-            - "dmidecode"
-            - "efibootmgr"
-            - "grub2-tools-efi"
-            - "memtest86+"
-      "aarch64 specific anaconda pkgs":
-        when:
-          arch: "aarch64"
-        append:
-          include:
-            - "dmidecode"
-            - "efibootmgr"
-
-  network_installer_pkgset: &network_installer_pkgset
+  # Package set used for the Anaconda installer environment; this is shared across all installers
+  # that have this.
+  anaconda_installer_pkgset: &anaconda_installer_pkgset
     include:
       - anaconda
-      - anaconda-install-img-deps
-      - ostree
-      - rpm-ostree
-      - pigz
-      - audit
-      - bind-utils
-      - kernel
-      - kernel-modules
-      - kernel-modules-extra
-      - grubby
-      - glibc-all-langpacks
-      - plymouth
       - anaconda-dracut
-      - dracut-network
-      - dracut-config-generic
-      - initscripts
-      - cryptsetup
-      - rpcbind
-      - kbd
-      - kbd-misc
-      - tar
-      - xz
-      - curl
-      - bzip2
-      - rsyslog
-      - device-mapper-persistent-data
-      - xfsdump
-      - volume_key
-      - nss-tools
-      - selinux-policy-targeted
+      - anaconda-install-img-deps
       - audit
-      - ethtool
-      - openssh-server
-      - nfs-utils
-      - openssh-clients
-      - net-tools
       - bridge-utils
-      - nmap-ncat
-      - prefixdevname
-      - pciutils
-      - usbutils
-      - ipmitool
-      - mt-st
-      - smartmontools
+      - bzip2
+      - cryptsetup
+      - default-fonts-other-sans
+      - ethtool
+      - glibc-all-langpacks
+      - google-noto-sans-cjk-fonts
+      - grubby
       - hdparm
+      - initscripts
+      - ipmitool
+      - kernel
+      - kernel-modules-extra
+      - mt-st
+      - net-tools
+      - nfs-utils
+      - nmap-ncat
+      - nss-tools
+      - openssh-clients
+      - openssh-server
+      - pigz
+      - plymouth
+      - prefixdevname
       - rdma-core
       - rng-tools
-      - nvme-cli
-      - default-fonts-core-sans
-      - default-fonts-other-sans
-      - google-noto-sans-cjk-fonts
-      - gdb-gdbserver
-      - libreport-plugin-bugzilla
-      - libreport-plugin-reportuploader
+      - rsyslog
+      - selinux-policy-targeted
+      - usbutils
+      - volume_key
+      - xfsdump
+
+      # Debugging, bug reporting, and accessibility tools.
       - fpaste
+      - gdb-gdbserver
       - python3-pyatspi
-      - nano
-      - nano-default-editor
-      - vim-minimal
-      - strace
-      - lsof
-      - dump
-      - less
-      - wget2-wget
-      - rsync
+
+      # Editors, network and disk tools, system diagnostics, and SPICE guest integration.
       - bind-utils
+      - dump
       - ftp
-      - mtr
-      - vconfig
-      - spice-vdagent
       - gdisk
       - hexedit
+      - less
+      - mtr
+      - nano-default-editor
       - sg3_utils
+      - spice-vdagent
+      - strace
+      - vconfig
+      - vim-minimal
+      - wget2-wget
     conditions:
       "x86_64 specific anaconda pkgs":
         when:
@@ -911,7 +748,6 @@
         size: "500 MiB"
       - &server_partition_table_part_boot
         <<: *default_partition_table_part_boot
-        type: *xboot_ldr_partition_guid
         payload:
           <<: *default_partition_table_part_boot_payload
           type: "xfs"
@@ -940,7 +776,6 @@
         size: "100 MiB"
       - &cloud_partition_table_part_boot
         <<: *default_partition_table_part_boot
-        type: *xboot_ldr_partition_guid
         payload:
           <<: *default_partition_table_part_boot_payload
           type: "ext4"
@@ -1117,7 +952,6 @@
           - *default_partition_table_part_efi
           - &minimal_raw_partition_table_part_boot
             <<: *default_partition_table_part_boot
-            type: *xboot_ldr_partition_guid
           - &minimal_raw_partition_table_part_root
             <<: *default_partition_table_part_root
       aarch64: &minimal_raw_partition_table_aarch64
@@ -1376,6 +1210,16 @@
       erofs_options: *atomic_erofs_options
     installer_config: &atomic_installer_installer_config_common
       <<: *default_installer_config
+      enabled_anaconda_modules: &ostree_installer_enabled_anaconda_modules
+        - "org.fedoraproject.Anaconda.Modules.Localization"
+        - "org.fedoraproject.Anaconda.Modules.Network"
+        - "org.fedoraproject.Anaconda.Modules.Payloads"
+        - "org.fedoraproject.Anaconda.Modules.Runtime"
+        - "org.fedoraproject.Anaconda.Modules.Security"
+        - "org.fedoraproject.Anaconda.Modules.Services"
+        - "org.fedoraproject.Anaconda.Modules.Storage"
+        - "org.fedoraproject.Anaconda.Modules.Timezone"
+        - "org.fedoraproject.Anaconda.Modules.Users"
       install_weak_deps: false
       default_menu: 1
       iso_files:
@@ -1389,7 +1233,7 @@
       kernel_options:
     package_sets:
       installer:
-        - *network_installer_pkgset
+        - *anaconda_installer_pkgset
     platforms:
       - *x86_64_installer_platform
       - *aarch64_installer_platform
@@ -2066,6 +1910,7 @@ image_types:
     required_partition_sizes: *default_required_dir_sizes
     installer_config:
       <<: *default_installer_config
+      enabled_anaconda_modules: *ostree_installer_enabled_anaconda_modules
       default_menu: 0
     iso_config:
       <<: *default_iso_config
@@ -2084,7 +1929,7 @@ image_types:
       kernel_options:
     package_sets:
       installer:
-        - *anaconda_pkgset
+        - *anaconda_installer_pkgset
         - include:
             - "fedora-release-iot"
     platforms:
@@ -2234,7 +2079,7 @@ image_types:
       os:
         - *minimal_raw_pkgset
       installer:
-        - *anaconda_pkgset
+        - *anaconda_installer_pkgset
     blueprint:
       supported_options:
         - "distro"
@@ -2609,7 +2454,7 @@ image_types:
       locale: "en_US.UTF-8"
     package_sets:
       installer:
-        - *network_installer_pkgset
+        - *anaconda_installer_pkgset
     platforms:
       - *x86_64_installer_platform
       - *aarch64_installer_platform
@@ -2643,7 +2488,7 @@ image_types:
     name_aliases: []
     package_sets:
       installer:
-        - *network_installer_pkgset
+        - *anaconda_installer_pkgset
         - include:
             - fedora-release-server
 
@@ -2972,7 +2817,7 @@ image_types:
       ref: "{{.Distro.Name}}/{{.Distro.MajorVersion}}/{{.Arch}}/kinoite"
     package_sets:
       installer:
-        - *network_installer_pkgset
+        - *anaconda_installer_pkgset
         - include:
             - "fedora-release-kinoite"
     installer_config:
@@ -3027,7 +2872,7 @@ image_types:
       ref: "{{.Distro.Name}}/{{.Distro.MajorVersion}}/{{.Arch}}/silverblue"
     package_sets:
       installer:
-        - *network_installer_pkgset
+        - *anaconda_installer_pkgset
         - include:
             - "fedora-release-silverblue"
     installer_config:
@@ -3098,7 +2943,7 @@ image_types:
       ref: "{{.Distro.Name}}/{{.Distro.MajorVersion}}/{{.Arch}}/sericea"
     package_sets:
       installer:
-        - *network_installer_pkgset
+        - *anaconda_installer_pkgset
         - include:
             - "fedora-release-sway-atomic"
 
@@ -3111,7 +2956,7 @@ image_types:
       ref: "{{.Distro.Name}}/{{.Distro.MajorVersion}}/{{.Arch}}/onyx"
     package_sets:
       installer:
-        - *network_installer_pkgset
+        - *anaconda_installer_pkgset
         - include:
             - "fedora-release-budgie-atomic"
 
@@ -3124,7 +2969,7 @@ image_types:
       ref: "{{.Distro.Name}}/{{.Distro.MajorVersion}}/{{.Arch}}/cosmic-atomic"
     package_sets:
       installer:
-        - *network_installer_pkgset
+        - *anaconda_installer_pkgset
         - include:
             - "fedora-release-cosmic-atomic"
 

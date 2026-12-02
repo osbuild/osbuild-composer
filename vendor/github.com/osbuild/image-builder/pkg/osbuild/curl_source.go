@@ -49,6 +49,10 @@ func NewCurlPackageItem(pkg rpmmd.Package) (CurlSourceItem, error) {
 		item.Secrets = &URLSecrets{
 			Name: "org.osbuild.mtls",
 		}
+	case "org.osbuild.basic_auth":
+		item.Secrets = &URLSecrets{
+			Name: "org.osbuild.basic_auth",
+		}
 	}
 	item.Insecure = pkg.IgnoreSSL
 	return item, nil

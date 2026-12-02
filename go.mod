@@ -32,7 +32,7 @@ require (
 	github.com/oapi-codegen/runtime v1.8.0
 	github.com/openshift-online/ocm-sdk-go v0.1.522
 	github.com/osbuild/blueprint v1.36.0
-	github.com/osbuild/image-builder v0.274.1-0.20261120140349-482e40f6588d
+	github.com/osbuild/image-builder v0.274.1-0.20261202125316-d2dd5d2c109d
 	github.com/osbuild/osbuild-composer/pkg/splunk_logger v0.0.0-20240814102216-0239db53236d
 	github.com/prometheus/client_golang v1.24.1
 	github.com/segmentio/ksuid v1.0.4
