@@ -85,14 +85,14 @@ init:
 
 .RPM_RUNNERS_RHEL: &RPM_RUNNERS_RHEL
   RUNNER:
-    - aws/rhel-9.8-ga-x86_64
-    - aws/rhel-9.8-ga-aarch64
-    - aws/rhel-9.9-nightly-x86_64
-    - aws/rhel-9.9-nightly-aarch64
-    - aws/rhel-10.2-ga-x86_64
-    - aws/rhel-10.2-ga-aarch64
-    - aws/rhel-10.3-nightly-x86_64
-    - aws/rhel-10.3-nightly-aarch64
+    - aws/rhel-9.9-ga-x86_64
+    - aws/rhel-9.9-ga-aarch64
+    - aws/rhel-9.10-nightly-x86_64
+    - aws/rhel-9.10-nightly-aarch64
+    - aws/rhel-10.3-ga-x86_64
+    - aws/rhel-10.3-ga-aarch64
+    - aws/rhel-10.4-nightly-x86_64
+    - aws/rhel-10.4-nightly-aarch64
   INTERNAL_NETWORK: ["true"]
 
 RPM:
@@ -124,10 +124,10 @@ RPM (GA-only):
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-9.7-ga-aarch64
           - aws/rhel-9.8-ga-aarch64
-          - aws/rhel-10.2-ga-x86_64
-          - aws/rhel-10.2-ga-aarch64
+          - aws/rhel-9.9-ga-aarch64
+          - aws/rhel-10.3-ga-x86_64
+          - aws/rhel-10.3-ga-aarch64
         INTERNAL_NETWORK: ["true"]
 
 Build -tests RPM for RHEL:
@@ -156,7 +156,7 @@ Container:
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64
+          - aws/rhel-9.9-ga-x86_64
 
 
 API-bootc:
@@ -182,7 +182,7 @@ Packer:
   script:
     - tools/ci-build-worker-packer.sh
   variables:
-    RUNNER: aws/rhel-9.8-ga-x86_64
+    RUNNER: aws/rhel-9.9-ga-x86_64
 
 Prepare-rhel-internal:
   stage: prepare-rhel-internal
@@ -201,10 +201,10 @@ Prepare-rhel-internal:
       - RUNNER:
           # NOTE: 1 runner prepares for all arches b/c subsequent jobs download
           # artifacts from all previous jobs and the last one wins
-          - aws/rhel-9.8-ga-x86_64
-          - aws/rhel-9.9-nightly-x86_64
-          - aws/rhel-10.2-ga-x86_64
-          - aws/rhel-10.3-nightly-x86_64
+          - aws/rhel-9.9-ga-x86_64
+          - aws/rhel-9.10-nightly-x86_64
+          - aws/rhel-10.3-ga-x86_64
+          - aws/rhel-10.4-nightly-x86_64
         INTERNAL_NETWORK: ["true"]
 
 Base:
@@ -293,7 +293,7 @@ regression-old-worker-new-composer:
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-10.2-ga-x86_64
+          - aws/rhel-10.3-ga-x86_64
         INTERNAL_NETWORK: ["true"]
   extends: .regression
   variables:
@@ -335,9 +335,9 @@ regression-insecure-repo:
 
 .rhel_runners: &rhel_runners
     RUNNER:
-      - aws/rhel-9.9-nightly-x86_64
-      - aws/rhel-10.2-ga-x86_64
-      - aws/rhel-10.3-nightly-x86_64
+      - aws/rhel-9.10-nightly-x86_64
+      - aws/rhel-10.3-ga-x86_64
+      - aws/rhel-10.4-nightly-x86_64
       - aws/centos-stream-9-x86_64
       - aws/centos-stream-10-x86_64
     INTERNAL_NETWORK: ["true"]
@@ -377,17 +377,17 @@ koji.sh (cloud upload):
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64
+          - aws/rhel-9.9-ga-x86_64
         INTERNAL_NETWORK: ["true"]
         CLOUD_TARGET: aws
         IMAGE_TYPE: aws-rhui
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64
+          - aws/rhel-9.9-ga-x86_64
         INTERNAL_NETWORK: ["true"]
         CLOUD_TARGET: azure
         IMAGE_TYPE: azure-rhui
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64
+          - aws/rhel-9.9-ga-x86_64
         INTERNAL_NETWORK: ["true"]
         CLOUD_TARGET: gcp
         IMAGE_TYPE: gcp-rhui
@@ -404,7 +404,7 @@ koji.sh (cloudapi):
     matrix:
       - *fedora_runners
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64
+          - aws/rhel-9.9-ga-x86_64
         INTERNAL_NETWORK: ["true"]
 
 aws.sh:
@@ -424,10 +424,10 @@ oci.sh:
     matrix:
       - RUNNER:
           # Run only on x86_64
-          - aws/rhel-9.8-ga-x86_64
-          - aws/rhel-9.9-nightly-x86_64
-          - aws/rhel-10.2-ga-x86_64
-          - aws/rhel-10.3-nightly-x86_64
+          - aws/rhel-9.9-ga-x86_64
+          - aws/rhel-9.10-nightly-x86_64
+          - aws/rhel-10.3-ga-x86_64
+          - aws/rhel-10.4-nightly-x86_64
         INTERNAL_NETWORK: ["true"]
 
 OpenShift_Virtualization:
@@ -439,10 +439,10 @@ OpenShift_Virtualization:
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64
-          - aws/rhel-9.9-nightly-x86_64
-          - aws/rhel-10.2-ga-x86_64
-          - aws/rhel-10.3-nightly-x86_64
+          - aws/rhel-9.9-ga-x86_64
+          - aws/rhel-9.10-nightly-x86_64
+          - aws/rhel-10.3-ga-x86_64
+          - aws/rhel-10.4-nightly-x86_64
         INTERNAL_NETWORK: ["true"]
 
 azure.sh:
@@ -538,8 +538,8 @@ API:
           - edge-container
           - oci
         RUNNER:
-          - aws/rhel-9.8-ga-x86_64
-          - aws/rhel-9.9-nightly-x86_64
+          - aws/rhel-9.9-ga-x86_64
+          - aws/rhel-9.10-nightly-x86_64
         INTERNAL_NETWORK: ["true"]
       # el10 supports only a subset of image types
       # Edge is not supported anymore for RHEL 10 (no edge-commit, edge-commit generic.s3, edge-container)
@@ -550,8 +550,8 @@ API:
           - oci
           - vsphere
         RUNNER:
-          - aws/rhel-10.2-ga-x86_64
-          - aws/rhel-10.3-nightly-x86_64
+          - aws/rhel-10.3-ga-x86_64
+          - aws/rhel-10.4-nightly-x86_64
         INTERNAL_NETWORK: ["true"]
       - IMAGE_TYPE: ["iot-commit"]
         RUNNER:
@@ -569,7 +569,7 @@ API (PR):
     matrix:
       - <<: *API_TESTS
         RUNNER:
-          - aws/rhel-10.2-ga-x86_64
+          - aws/rhel-10.3-ga-x86_64
         INTERNAL_NETWORK: ["true"]
 
 API-module-hotfixes:
@@ -588,7 +588,7 @@ API-module-hotfixes:
       - IMAGE_TYPE:
           - aws
         RUNNER:
-          - aws/rhel-9.8-ga-x86_64
+          - aws/rhel-9.9-ga-x86_64
         INTERNAL_NETWORK: ["true"]
         TEST_MODULE_HOTFIXES: [1]
 
@@ -604,7 +604,7 @@ API-unit:
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-10.2-ga-x86_64
+          - aws/rhel-10.3-ga-x86_64
         INTERNAL_NETWORK: ["true"]
 
 # we would like to run these with GCP, but there is some issue which causes it to run very slowly
@@ -622,10 +622,10 @@ API-unit:
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64-kvm
-          - aws/rhel-9.9-nightly-x86_64-kvm
-          - aws/rhel-10.2-ga-x86_64-kvm
-          - aws/rhel-10.3-nightly-x86_64-kvm
+          - aws/rhel-9.9-ga-x86_64-kvm
+          - aws/rhel-9.10-nightly-x86_64-kvm
+          - aws/rhel-10.3-ga-x86_64-kvm
+          - aws/rhel-10.4-nightly-x86_64-kvm
           - aws/centos-stream-9-x86_64-kvm
           - aws/fedora-44-x86_64-kvm
         INTERNAL_NETWORK: ["true"]
@@ -648,8 +648,8 @@ weldr-distro-dot-notation+aliases:
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64
-          - aws/rhel-9.9-nightly-x86_64
+          - aws/rhel-9.9-ga-x86_64
+          - aws/rhel-9.10-nightly-x86_64
         INTERNAL_NETWORK: ["true"]
 
 .generic_s3:
@@ -690,7 +690,7 @@ RHEL 8 on 9 (Koji):
     - schutzbot/deploy.sh
     - /usr/libexec/tests/osbuild-composer/koji.sh
   variables:
-    RUNNER: aws/rhel-9.8-ga-x86_64
+    RUNNER: aws/rhel-9.9-ga-x86_64
     INTERNAL_NETWORK: "true"
     DISTRO_CODE: rhel-8.10
 
@@ -704,7 +704,7 @@ RHEL 10 on 9 (Koji):
     - schutzbot/deploy.sh
     - /usr/libexec/tests/osbuild-composer/koji.sh
   variables:
-    RUNNER: aws/rhel-9.8-ga-x86_64
+    RUNNER: aws/rhel-9.9-ga-x86_64
     INTERNAL_NETWORK: "true"
     DISTRO_CODE: rhel-10.2
 
@@ -717,7 +717,7 @@ Multi-tenancy:
     - schutzbot/deploy.sh
     - /usr/libexec/tests/osbuild-composer/multi-tenancy.sh
   variables:
-    RUNNER: aws/rhel-9.8-ga-x86_64
+    RUNNER: aws/rhel-9.9-ga-x86_64
     INTERNAL_NETWORK: "true"
 
 Upgrade:
@@ -731,10 +731,10 @@ Upgrade:
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64-kvm
-          - aws/rhel-9.9-nightly-x86_64-kvm
-          - aws/rhel-10.2-ga-x86_64-kvm
-          - aws/rhel-10.3-nightly-x86_64-kvm
+          - aws/rhel-9.9-ga-x86_64-kvm
+          - aws/rhel-9.10-nightly-x86_64-kvm
+          - aws/rhel-10.3-ga-x86_64-kvm
+          - aws/rhel-10.4-nightly-x86_64-kvm
         INTERNAL_NETWORK: ["true"]
 
 NIGHTLY_FAIL:
@@ -788,11 +788,11 @@ Installer:
   parallel:
     matrix:
       - RUNNER:
-          - aws/rhel-9.8-ga-x86_64-kvm
-          - aws/rhel-9.9-nightly-x86_64-kvm
+          - aws/rhel-9.9-ga-x86_64-kvm
+          - aws/rhel-9.10-nightly-x86_64-kvm
           - aws/centos-stream-9-x86_64-kvm
-          - aws/rhel-10.2-ga-x86_64-kvm
-          - aws/rhel-10.3-nightly-x86_64-kvm
+          - aws/rhel-10.3-ga-x86_64-kvm
+          - aws/rhel-10.4-nightly-x86_64-kvm
           - aws/centos-stream-10-x86_64-kvm
         INTERNAL_NETWORK: ["true"]
 
@@ -846,7 +846,7 @@ API-bootc-service:
     - schutzbot/deploy.sh
     - /usr/libexec/tests/osbuild-composer/api-bootc-service.sh ${IMAGE_TYPE}
   variables:
-    RUNNER: aws/rhel-10.2-ga-x86_64
+    RUNNER: aws/rhel-10.3-ga-x86_64
     IAM_INSTANCE_PROFILE: worker-executor
   parallel:
     matrix:
@@ -863,7 +863,7 @@ WorkerJournal:
     - schutzbot/deploy.sh
     - /usr/libexec/tests/osbuild-composer/worker-journal-failures.sh
   variables:
-    RUNNER: aws/rhel-10.2-ga-x86_64
+    RUNNER: aws/rhel-10.3-ga-x86_64
 
 CleanStore:
   stage: test
