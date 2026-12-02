@@ -785,7 +785,6 @@
       - &bios_boot_partition_guid "21686148-6449-6E6F-744E-656564454649"
       - &efi_system_partition_guid "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
       - &filesystem_data_guid "0FC63DAF-8483-4772-8E79-3D69D8477DE4"
-      - &xboot_ldr_partition_guid "BC13C2FF-59E6-4262-A352-B275FD6F7172"
       - &lvm_partition_guid "E6D6D379-F507-44C2-A23C-238F2A3DF928"
       - &root_partition_x86_64_guid "4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709"
 
@@ -807,7 +806,7 @@
           fstab_passno: 2
       - &default_partition_table_part_boot
         size: "1 GiB"
-        type: *xboot_ldr_partition_guid
+        type: *filesystem_data_guid
         payload_type: "filesystem"
         payload: &default_partition_table_part_boot_payload
           type: "xfs"
@@ -911,7 +910,7 @@
               fstab_passno: 2
           - &edge_base_partition_table_part_boot
             size: "384 MiB"
-            type: *xboot_ldr_partition_guid
+            type: *filesystem_data_guid
             payload_type: "filesystem"
             payload:
               type: "xfs"
@@ -1819,7 +1818,7 @@ image_types:
               fstab_passno: 2
           - &oci_part_boot
             size: "1 GiB"
-            type: *xboot_ldr_partition_guid
+            type: *filesystem_data_guid
             payload_type: "filesystem"
             payload:
               type: "xfs"
@@ -2875,6 +2874,150 @@ image_types:
     blueprint:
       supported_options: *supported_options_disk
 
+  # GCE 3P image without Google guest packages.
+  # Uses cloud-init for SSH/first-boot instead.
+  gce-3p:
+    filename: "image.tar.gz"
+    mime_type: "application/gzip"
+    image_func: "disk"
+    exports: ["archive"]
+    bootable: true
+    default_size: "20 GiB"
+    disk_image_gib_aligned: true
+    required_partition_sizes: *default_required_dir_sizes
+    platforms:
+      - <<: *x86_64_uefi_platform
+        image_format: "gce"
+    image_config:
+      timezone: "UTC"
+      time_synchronization:
+        servers:
+          - hostname: "metadata.google.internal"
+      firewall:
+        default_zone: "trusted"
+      enabled_services:
+        - "sshd"
+        - "rngd"
+        - "dnf-automatic.timer"
+        - "cloud-init"
+        - "cloud-init-local"
+        - "cloud-config"
+        - "cloud-final"
+      disabled_services:
+        - "sshd-keygen@"
+        - "reboot.target"
+      default_target: "multi-user.target"
+      locale: "en_US.UTF-8"
+      keyboard:
+        keymap: "us"
+      dnf_config:
+        options:
+          config:
+            main:
+              ipresolve: "4"
+      dnf_automatic_config:
+        config:
+          commands:
+            apply_updates: true
+            upgrade_type: "security"
+      sshd_config:
+        config:
+          PasswordAuthentication: false
+          ClientAliveInterval: 420
+          PermitRootLogin: false
+      update_default_kernel: true
+      default_kernel: "kernel-core"
+      # XXX: ensure the "old" behavior is preserved (that is
+      # likely a bug) where for GCE the sysconfig network
+      # options are not set because the merge of imageConfig
+      # is shallow and the previous setup was changing the
+      # kernel without also changing the network options.
+      sysconfig: {}
+      modprobe:
+        - filename: "blacklist-floppy.conf"
+          commands:
+            - command: blacklist
+              modulename: "floppy"
+      kernel_options: ["net.ifnames=0", "biosdevname=0", "scsi_mod.use_blk_mq=Y", "console=ttyS0,38400n8d"]
+    partition_table:
+      <<: *default_partition_tables
+    package_sets:
+      os:
+        - include:
+            - "@core"
+            # not in Google's KS
+            - "langpacks-en"
+            - "acpid"
+            - "dhcp-client"
+            - "dnf-automatic"
+            - "net-tools"
+            # - "openssh-server" included in core
+            - "python3"
+            - "rng-tools"
+            - "tar"
+            - "vim"
+            - "cloud-init"
+            # needed by cloud-init to resize the root partition
+            - "cloud-utils-growpart"
+            # Not explicitly included in GCP kickstart, but present on the image
+            # for time synchronization
+            - "chrony"
+            - "timedatex"
+            # EFI
+            - "grub2-tools"
+            - "grub2-tools-minimal"
+            # Performance tuning
+            - "tuned"
+          exclude:
+            - "alsa-utils"
+            - "b43-fwcutter"
+            - "dmraid"
+            - "dracut-config-rescue"
+            - "eject"
+            - "gpm"
+            - "irqbalance"
+            - "microcode_ctl"
+            - "smartmontools"
+            - "aic94xx-firmware"
+            - "atmel-firmware"
+            - "b43-openfwwf"
+            - "bfa-firmware"
+            - "ipw2100-firmware"
+            - "ipw2200-firmware"
+            - "ivtv-firmware"
+            - "iwl100-firmware"
+            - "iwl105-firmware"
+            - "iwl135-firmware"
+            - "iwl1000-firmware"
+            - "iwl2000-firmware"
+            - "iwl2030-firmware"
+            - "iwl3160-firmware"
+            - "iwl3945-firmware"
+            - "iwl4965-firmware"
+            - "iwl5000-firmware"
+            - "iwl5150-firmware"
+            - "iwl6000-firmware"
+            - "iwl6000g2a-firmware"
+            - "iwl6050-firmware"
+            - "iwl7260-firmware"
+            - "kernel-firmware"
+            - "libertas-usb8388-firmware"
+            - "ql2100-firmware"
+            - "ql2200-firmware"
+            - "ql23xx-firmware"
+            - "ql2400-firmware"
+            - "ql2500-firmware"
+            - "rt61pci-firmware"
+            - "rt73usb-firmware"
+            - "xorg-x11-drv-ati-firmware"
+            - "zd1211-firmware"
+            # RHBZ#2075815
+            - "qemu-guest-agent"
+          conditions:
+            "insights clients on rhel": *conditions_pkgsets_insights_client_on_rhel
+    blueprint:
+      supported_options: *supported_options_disk
+
   "minimal-raw":
     filename: "disk.raw.xz"
     mime_type: "application/xz"
@@ -2908,7 +3051,7 @@ image_types:
               fstab_passno: 2
           - &minimal_raw_partition_table_part_boot
             size: "500 MiB"
-            type: *xboot_ldr_partition_guid
+            type: *filesystem_data_guid
             payload_type: "filesystem"
             payload:
               <<: *default_partition_table_part_boot_payload

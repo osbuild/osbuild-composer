@@ -189,9 +189,9 @@ func (t *bootcImageType) getDefaultISOConfig() *distro.ISOConfig {
 }
 
 // keep in sync with "generic/imagetype.go:checkOptions()"
-func (t *bootcImageType) checkOptions(bp *blueprint.Blueprint) []string {
+func (t *bootcImageType) checkOptions(bp *blueprint.Blueprint) ([]string, error) {
 	if bp == nil {
-		return nil
+		return nil, nil
 	}
 
 	if err := distro.ValidateConfig(t, *bp); err != nil {
@@ -199,19 +199,30 @@ func (t *bootcImageType) checkOptions(bp *blueprint.Blueprint) []string {
 		// NOTE (validation-warnings): appending to warnings now, because this
 		// is breaking a lot of things the service
 		errAsWarning := fmt.Errorf("%s: %w", errPrefix, err)
-		return []string{errAsWarning.Error()}
+		return []string{errAsWarning.Error()}, nil
 	}
-	return nil
+
+	if err := validateInstallerKickstartContentsConflicts(bp.Customizations); err != nil {
+		return nil, fmt.Errorf("blueprint validation failed for image type %q: %w", t.Name(), err)
+	}
+	return nil, nil
 }
 
 func (t *bootcImageType) Manifest(bp *blueprint.Blueprint, options distro.ImageOptions, repos []rpmmd.RepoConfig, seedp *int64) (*manifest.Manifest, []string, error) {
-	validationWarnings := t.checkOptions(bp)
+	validationWarnings, err := t.checkOptions(bp)
+	if err != nil {
+		return nil, nil, err
+	}
 
 	mani, manifestWarnings, err := t.manifestWithoutValidation(bp, options, seedp)
 	return mani, append(validationWarnings, manifestWarnings...), err
 }
 
 func (t *bootcImageType) manifestWithoutValidation(bp *blueprint.Blueprint, options distro.ImageOptions, seedp *int64) (*manifest.Manifest, []string, error) {
+	if t.Image != "bootc_disk" && options.Bootc != nil && options.Bootc.TargetRef != "" {
+		return nil, nil, fmt.Errorf("bootc target ref is not supported for image type %q", t.Name())
+	}
+
 	seed := distro.SeedFrom(seedp)
 	//nolint:gosec
 	rng := rand.New(rand.NewSource(seed))
@@ -270,6 +281,9 @@ func (t *bootcImageType) manifestForDisk(bp *blueprint.Blueprint, options distro
 	filename := strings.Split(t.Filename(), ".")[0]
 
 	img := image.NewBootcDiskImage(platform, filename, containerSource, buildContainerSource)
+	if options.Bootc != nil {
+		img.TargetRef = options.Bootc.TargetRef
+	}
 	if opts := buildOptions(t); opts != nil {
 		img.BuildOptions = opts
 	}

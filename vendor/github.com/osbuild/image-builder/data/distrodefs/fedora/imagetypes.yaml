@@ -911,7 +911,6 @@
         size: "500 MiB"
       - &server_partition_table_part_boot
         <<: *default_partition_table_part_boot
-        type: *xboot_ldr_partition_guid
         payload:
           <<: *default_partition_table_part_boot_payload
           type: "xfs"
@@ -940,7 +939,6 @@
         size: "100 MiB"
       - &cloud_partition_table_part_boot
         <<: *default_partition_table_part_boot
-        type: *xboot_ldr_partition_guid
         payload:
           <<: *default_partition_table_part_boot_payload
           type: "ext4"
@@ -1117,7 +1115,6 @@
           - *default_partition_table_part_efi
           - &minimal_raw_partition_table_part_boot
             <<: *default_partition_table_part_boot
-            type: *xboot_ldr_partition_guid
           - &minimal_raw_partition_table_part_root
             <<: *default_partition_table_part_root
       aarch64: &minimal_raw_partition_table_aarch64
@@ -1376,6 +1373,16 @@
       erofs_options: *atomic_erofs_options
     installer_config: &atomic_installer_installer_config_common
       <<: *default_installer_config
+      enabled_anaconda_modules: &ostree_installer_enabled_anaconda_modules
+        - "org.fedoraproject.Anaconda.Modules.Localization"
+        - "org.fedoraproject.Anaconda.Modules.Network"
+        - "org.fedoraproject.Anaconda.Modules.Payloads"
+        - "org.fedoraproject.Anaconda.Modules.Runtime"
+        - "org.fedoraproject.Anaconda.Modules.Security"
+        - "org.fedoraproject.Anaconda.Modules.Services"
+        - "org.fedoraproject.Anaconda.Modules.Storage"
+        - "org.fedoraproject.Anaconda.Modules.Timezone"
+        - "org.fedoraproject.Anaconda.Modules.Users"
       install_weak_deps: false
       default_menu: 1
       iso_files:
@@ -2066,6 +2073,7 @@ image_types:
     required_partition_sizes: *default_required_dir_sizes
     installer_config:
       <<: *default_installer_config
+      enabled_anaconda_modules: *ostree_installer_enabled_anaconda_modules
       default_menu: 0
     iso_config:
       <<: *default_iso_config
