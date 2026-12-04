@@ -265,7 +265,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
-    - uses: redhat-actions/oc-installer@v1
+    - uses: redhat-actions/openshift-tools-installer@bf1d8fd8fa963cff1d33688473e51f948748991e  # v3.3
+      with:
+        oc: stable
     - name: Process template
       run: |
         make process-templates
