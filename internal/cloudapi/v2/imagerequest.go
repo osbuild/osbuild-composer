@@ -261,6 +261,8 @@ func getDefaultTarget(imageType ImageTypes) (UploadTypes, error) {
 	case ImageTypesIotContainer:
 		return UploadTypesContainer, nil
 
+	case ImageTypesGce3p:
+		fallthrough
 	case ImageTypesGcp:
 		fallthrough
 	case ImageTypesGcpRhui:
@@ -321,6 +323,7 @@ func targetSupportMap() map[UploadTypes]map[ImageTypes]bool {
 			ImageTypesIotContainer:  true,
 		},
 		UploadTypesGcp: {
+			ImageTypesGce3p:   true,
 			ImageTypesGcp:     true,
 			ImageTypesGcpRhui: true,
 		},
@@ -351,6 +354,7 @@ func targetSupportMap() map[UploadTypes]map[ImageTypes]bool {
 			ImageTypesEdgeCommit:                 true,
 			ImageTypesEdgeContainer:              true,
 			ImageTypesEdgeInstaller:              true,
+			ImageTypesGce3p:                      true,
 			ImageTypesGuestImage:                 true,
 			ImageTypesImageInstaller:             true,
 			ImageTypesIotCommit:                  true,

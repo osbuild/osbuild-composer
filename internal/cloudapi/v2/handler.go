@@ -208,6 +208,8 @@ func imageTypeFromApiImageType(it ImageTypes) string {
 		return "ami-nvidia"
 	case ImageTypesAwsSapRhui:
 		return "ec2-sap"
+	case ImageTypesGce3p:
+		return "gce-3p"
 	case ImageTypesGcp:
 		return "gce"
 	case ImageTypesGcpRhui:

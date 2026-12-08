@@ -998,6 +998,12 @@ func TestGetImageRequests_ImageTypeConversion(t *testing.T) {
 			expectedTargetName: target.TargetNameAWSS3,
 		},
 		{
+			requestedImageType: ImageTypesGce3p,
+			requestedDistros:   []string{rhel9, rhel10},
+			expectedImageType:  "gce-3p",
+			expectedTargetName: target.TargetNameGCP,
+		},
+		{
 			requestedImageType: ImageTypesGcp,
 			requestedDistros:   []string{rhel8, centos8, rhel9, centos9},
 			expectedImageType:  "gce",
