@@ -352,6 +352,7 @@ func osCustomizations(t *imageType, osPackageSet rpmmd.PackageSet, options distr
 
 	osc.Files = append(osc.Files, imageConfig.Files...)
 	osc.Directories = append(osc.Directories, imageConfig.Directories...)
+	osc.Symlinks = imageConfig.Symlinks
 
 	if imageConfig.NoBLS != nil {
 		osc.NoBLS = *imageConfig.NoBLS
@@ -753,6 +754,7 @@ func ostreeDeploymentCustomizations(
 	if err != nil {
 		return manifest.OSTreeDeploymentCustomizations{}, err
 	}
+	deploymentConf.Symlinks = imageConfig.Symlinks
 
 	language, keyboard := c.GetPrimaryLocale()
 	if language != nil {
@@ -828,8 +830,9 @@ func diskImage(t *imageType,
 	img.VPCForceSize = t.diskImageVPCForceSize
 
 	d := t.Arch().Distro()
+	distroID := d.ID()
 	for _, sysext := range t.sysexts {
-		img.Sysexts = append(img.Sysexts, image.SysextConfig{
+		cfg := image.SysextConfig{
 			Name:                      sysext.Name,
 			Format:                    sysext.Format,
 			ExtensionReleaseID:        strings.ToLower(d.Product()),
@@ -840,7 +843,12 @@ func diskImage(t *imageType,
 			ExcludePaths:              sysext.ExcludePaths,
 			PackageSet:                sysext.Packages,
 			Standalone:                sysext.Standalone,
-		})
+		}
+		if sysext.IncludeImageMetadata {
+			cfg.ExtensionReleaseImageID = distroID.ImageID
+			cfg.ExtensionReleaseImageVersion = distroID.ImageVersion
+		}
+		img.Sysexts = append(img.Sysexts, cfg)
 	}
 
 	for _, sp := range t.partitions {

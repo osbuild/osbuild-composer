@@ -1556,7 +1556,7 @@ image_types:
       - <<: *s390x_zipl_platform
         image_format: "qcow2"
     platforms_override:
-      conditions:
+      conditions: &ol_vhd_conditions
         "overriding supported platforms for oracle linux images":
           when:
             distro_name: "ol"
@@ -1854,6 +1854,17 @@ image_types:
 
   vhd: &vhd
     <<: *qcow2
+    platforms_override:
+      conditions:
+        <<: *ol_vhd_conditions
+        "overriding supported platforms for oracle linux images":
+          when:
+            distro_name: "ol"
+          override:
+            - <<: *x86_64_bios_platform
+              image_format: "vhd"
+            - <<: *aarch64_platform
+              image_format: "vhd"
     # we have to reset the aliases otherwise this type
     # will inherit the name aliases causing a conflict
     name_aliases: []
