@@ -599,8 +599,9 @@ type sysextDef struct {
 }
 
 type extensionReleaseDef struct {
-	Name   string `yaml:"name,omitempty"`
-	Strict *bool  `yaml:"strict,omitempty"`
+	Name                 string `yaml:"name,omitempty"`
+	Strict               *bool  `yaml:"strict,omitempty"`
+	IncludeImageMetadata bool   `yaml:"include_image_metadata,omitempty"`
 }
 
 type partitionDef struct {
@@ -909,6 +910,7 @@ type SysextDef struct {
 	Standalone             bool
 	ExtensionReleaseName   string
 	ExtensionReleaseStrict *bool
+	IncludeImageMetadata   bool
 }
 
 func (s SysextDef) ExportPipelineNames() []string {
@@ -963,6 +965,7 @@ func (imgType *ImageTypeYAML) Sysexts(id distro.ID, archName string) []SysextDef
 			Standalone:             sysext.PackageConf.Standalone,
 			ExtensionReleaseName:   sysext.ExtensionRelease.Name,
 			ExtensionReleaseStrict: sysext.ExtensionRelease.Strict,
+			IncludeImageMetadata:   sysext.ExtensionRelease.IncludeImageMetadata,
 		})
 	}
 	return res

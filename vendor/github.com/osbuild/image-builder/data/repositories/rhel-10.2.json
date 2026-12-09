@@ -78,7 +78,8 @@
       "rhsm": false,
       "check_gpg": true,
       "image_type_tags": [
-        "ami-nvidia"
+        "ami-nvidia",
+        "ami-nvidia-xz"
       ]
     }
   ]
