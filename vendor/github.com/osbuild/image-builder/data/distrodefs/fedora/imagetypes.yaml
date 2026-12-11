@@ -125,12 +125,6 @@
             - dmidecode
 
   cloud_init_services: &cloud_init_services
-    - "cloud-init.service"
-    - "cloud-config.service"
-    - "cloud-final.service"
-    - "cloud-init-local.service"
-
-  cloud_init_services_f43plus: &cloud_init_services_f43plus
     - "cloud-init-network.service"
     - "cloud-config.service"
     - "cloud-final.service"
@@ -503,27 +497,9 @@
         - "NetworkManager.service"
         - "firewalld.service"
         - "sshd.service"
-        - "greenboot-grub2-set-counter"
-        - "greenboot-grub2-set-success"
         - "greenboot-healthcheck"
-        - "greenboot-rpm-ostree-grub2-check-fallback"
-        - "greenboot-status"
-        - "greenboot-task-runner"
-        - "redboot-auto-reboot"
-        - "redboot-task-runner"
         - "bootloader-update"
       kernel_options: *ostree_deployment_kernel_options
-      conditions:
-        "f43 uses new greenboot":
-          when:
-            version_greater_or_equal: "43"
-          shallow_merge:
-            enabled_services:
-              - "NetworkManager.service"
-              - "firewalld.service"
-              - "sshd.service"
-              - "greenboot-healthcheck"
-              - "bootloader-update"
 
     iot: &image_config_iot
       <<: *image_config_iot_enabled_services
@@ -767,7 +743,7 @@
                 mountpoint: "/"
                 fstab_options: "defaults"
 
-      # Fedora Cloud uses BTRFS and ext4 boot
+      # Fedora Cloud uses Btrfs, with a separate ext4 /boot on s390x
       - &cloud_partition_table_part_bios
         <<: *default_partition_table_part_bios
         size: "2 MiB"
@@ -834,38 +810,6 @@
             type: *filesystem_linux_lvm_dosid
 
     cloud_partition_tables: &cloud_partition_tables
-      x86_64:
-        type: "gpt"
-        partitions:
-          - *cloud_partition_table_part_bios
-          - *cloud_partition_table_part_efi
-          - *cloud_partition_table_part_boot
-          - <<: *cloud_partition_table_part_root
-            type: *root_partition_guid_x86_64
-      aarch64:
-        type: "gpt"
-        partitions:
-          - *cloud_partition_table_part_efi
-          - *cloud_partition_table_part_boot
-          - <<: *cloud_partition_table_part_root
-            type: *root_partition_guid_aarch64
-      ppc64le:
-        type: "gpt"
-        partitions:
-          - size: "8 MiB"
-            type: *prep_boot_partition_guid
-          - *cloud_partition_table_part_boot
-          - <<: *cloud_partition_table_part_root
-            type: *root_partition_guid_ppc64le
-      s390x:
-        type: "dos"
-        partitions:
-          - <<: *cloud_partition_table_part_boot
-            type: *filesystem_linux_dosid
-          - <<: *cloud_partition_table_part_root
-            type: *filesystem_linux_dosid
-
-    cloud_partition_tables_with_boot_on_btrfs: &cloud_partition_tables_with_boot_on_btrfs
       x86_64:
         type: "gpt"
         partitions:
@@ -1163,12 +1107,6 @@
         required_partition_sizes: *default_required_dir_sizes
         partition_table:
           <<: *cloud_partition_tables
-        partition_tables_override:
-          conditions:
-            "f44 and up have /boot on btrfs":
-              when:
-                version_greater_or_equal: "44"
-              override: *cloud_partition_tables_with_boot_on_btrfs
         image_config: &cloud_base_image_config
           default_kernel: "kernel-core"
           kernel_options:
@@ -1310,19 +1248,7 @@ image_types:
     exports: ["archive"]
     required_partition_sizes: *default_required_dir_sizes
     image_config: &image_config_vagrant
-      conditions:
-        "f42 and below cloud init service names":
-          when:
-            version_less_than: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services
-        "f43 and above new cloud init service names":
-          when:
-            version_greater_or_equal: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services_f43plus
+      enabled_services: *cloud_init_services
       default_target: "multi-user.target"
       kernel_options: *generic_kernel_options
       users:
@@ -1374,19 +1300,7 @@ image_types:
     image_config: &image_config_qcow2
       default_target: "multi-user.target"
       kernel_options: *generic_kernel_options
-      conditions:
-        "f42 and below cloud init service names":
-          when:
-            version_less_than: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services
-        "f43 and above new cloud init service names":
-          when:
-            version_greater_or_equal: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services_f43plus
+      enabled_services: *cloud_init_services
     partition_table:
       <<: *default_partition_tables
     package_sets:
@@ -1477,19 +1391,7 @@ image_types:
         image_format: "vmdk"
     image_config:
       locale: "en_US.UTF-8"
-      conditions:
-        "f42 and below cloud init service names":
-          when:
-            version_less_than: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services
-        "f43 and above new cloud init service names":
-          when:
-            version_greater_or_equal: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services_f43plus
+      enabled_services: *cloud_init_services
       kernel_options: *generic_kernel_options
     partition_table:
       <<: *default_partition_tables
@@ -1664,25 +1566,7 @@ image_types:
             - "xfsprogs"
             - "xz"
             - "zram-generator"
-          conditions:
-            "f42 and below uses basesystem":
-              when:
-                version_less_than: "43"
-              append:
-                include:
-                  - "basesystem"
-            "f43+ needs the filesystem pkg":
-              when:
-                version_greater_or_equal: "43"
-              append:
-                include:
-                  - "filesystem"
-            "f44 does not have ssh-key-dir":
-              when:
-                version_less_than: "44"
-              append:
-                include:
-                  - "ssh-key-dir"
+            - "filesystem"
     blueprint:
       supported_options: *supported_options_ostree_commit
 
@@ -1806,12 +1690,6 @@ image_types:
       - *riscv64_uefi_platform
     disk_config:
       mount_configuration: "units"
-      conditions:
-        "f42 and below was quite different":
-          when:
-            version_less_than: "43"
-          shallow_merge:
-            mount_configuration: "fstab"
     image_config:
       # NOTE: initial-setup doesn't allow a system to be reconfigured
       # NOTE: if certain files are already configured (locale, users,
@@ -1836,19 +1714,6 @@ image_types:
         - "sshd.service"
       kernel_options:
         - "rw"
-      conditions:
-        "f42 and below was quite different":
-          when:
-            version_less_than: "43"
-          shallow_merge:
-            install_weak_deps: true
-            enabled_services:
-              - "NetworkManager.service"
-              - "initial-setup.service"
-              - "sshd.service"
-              - "firewalld.service"
-            kernel_options:
-              - "ro"
     partition_table:
       <<: *minimal_raw_partition_tables
     package_sets:
@@ -1867,13 +1732,8 @@ image_types:
             - "realtek-firmware"
           exclude:
             - "dracut-config-rescue"
+            - "firewalld"
           conditions:
-            "no firewalld on f43+":
-              when:
-                version_greater_or_equal: "43"
-              append:
-                exclude:
-                  - "firewalld"
             "x86_64 uefi packages":
               when:
                 arch: "x86_64"
@@ -1992,6 +1852,7 @@ image_types:
             - "rng-tools"
             - "rdma-core"
             - "gnome-kiosk"
+            - "anaconda-webui"
           exclude:
             - "@dial-up"
             - "@input-methods"
@@ -2001,15 +1862,6 @@ image_types:
             - "gfs2-utils"
             - "reiserfs-utils"
             - "sdubby"
-          conditions:
-            "include anaconda webui in 43+":
-              when:
-                version_greater_or_equal: "43"
-              append:
-                # XXX: this was VERSION_RAWHIDE, if we need this again lets add
-                # "alias" to defs.DistroYAML
-                include:
-                  - "anaconda-webui"
     platforms:
       - *x86_64_installer_platform
       - *aarch64_installer_platform
@@ -2207,31 +2059,12 @@ image_types:
       - arch: "x86_64"
     image_config:
       <<: *image_config_container
-      conditions:
-        "on f42 and below we use cloud-init instead of wsl-setup":
-          when:
-            version_less_than: "42"
-          shallow_merge:
-            wsl:
-              config:
-                boot_systemd: true
-            cloud_init:
-              - filename: "99_wsl.cfg"
-                config:
-                  datasource_list:
-                    - "WSL"
-                    - "None"
-                  network:
-                    config: "disabled"
-        # https://github.com/microsoft/WSL/issues/13207
-        "work around WSL not reading /etc/locale.conf":
-          when:
-            version_greater_or_equal: "43"
-          shallow_merge:
-            files:
-              - path: "/etc/default/locale"
-                data: |
-                  LANG=C.UTF-8
+      # Work around WSL ignoring /etc/locale.conf.
+      # https://github.com/microsoft/WSL/issues/13207
+      files:
+        - path: "/etc/default/locale"
+          data: |
+            LANG=C.UTF-8
     package_sets:
       os:
         - include:
@@ -2570,19 +2403,7 @@ image_types:
     exports: ["qcow2"]
     image_config:
       <<: *cloud_base_image_config
-      conditions:
-        "f42 and below cloud init service names":
-          when:
-            version_less_than: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services
-        "f43 and above new cloud init service names":
-          when:
-            version_greater_or_equal: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services_f43plus
+      enabled_services: *cloud_init_services
     package_sets:
       os:
         - *cloud_core_pkgset
@@ -2606,19 +2427,7 @@ image_types:
     exports: ["xz"]
     image_config:
       <<: *cloud_base_image_config
-      conditions:
-        "f42 and below cloud init service names":
-          when:
-            version_less_than: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services
-        "f43 and above new cloud init service names":
-          when:
-            version_greater_or_equal: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services_f43plus
+      enabled_services: *cloud_init_services
     package_sets:
       os:
         - *cloud_core_pkgset
@@ -2634,19 +2443,7 @@ image_types:
     exports: ["vpc"]  # XXX Should be .vhd.xz
     image_config:
       <<: *cloud_base_image_config
-      conditions:
-        "f42 and below cloud init service names":
-          when:
-            version_less_than: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services
-        "f43 and above new cloud init service names":
-          when:
-            version_greater_or_equal: "43"
-          shallow_merge:
-            enabled_services:
-              *cloud_init_services_f43plus
+      enabled_services: *cloud_init_services
     package_sets:
       os:
         - *cloud_core_pkgset

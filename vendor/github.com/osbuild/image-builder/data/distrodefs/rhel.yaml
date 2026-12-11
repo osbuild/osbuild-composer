@@ -25,6 +25,7 @@ distros:
           not_distro_name: "rhel"
         ignore_image_types:
           - ami-nvidia
+          - ami-nvidia-xz
           - azure-cvm
           - azure-rhui
           - azure-sap-rhui
@@ -44,11 +45,13 @@ distros:
           version_less_than: "10.2"
         ignore_image_types:
           - ami-nvidia
+          - ami-nvidia-xz
       "ami-nvidia is not available for unreleased versions":
         when:
           version_greater_or_equal: "10.4"
         ignore_image_types:
           - ami-nvidia
+          - ami-nvidia-xz
       "handle PQC for rhel only":
         when:
           distro_name: "rhel"
@@ -189,6 +192,8 @@ distros:
           - ova
           - vagrant-libvirt
           - vagrant-virtualbox
+          - ami-nvidia
+          - ami-nvidia-xz
           - ec2
           - ec2-sap
           - ec2-ha

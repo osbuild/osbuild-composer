@@ -17,16 +17,18 @@ import (
 )
 
 type SysextConfig struct {
-	Name                      string
-	Format                    string
-	ExtensionReleaseID        string
-	ExtensionReleaseVersionID string
-	ExtensionReleaseName      string
-	ExtensionReleaseStrict    *bool
-	Paths                     []string
-	ExcludePaths              []string
-	PackageSet                rpmmd.PackageSet
-	Standalone                bool
+	Name                         string
+	Format                       string
+	ExtensionReleaseID           string
+	ExtensionReleaseVersionID    string
+	ExtensionReleaseImageID      string
+	ExtensionReleaseImageVersion string
+	ExtensionReleaseName         string
+	ExtensionReleaseStrict       *bool
+	Paths                        []string
+	ExcludePaths                 []string
+	PackageSet                   rpmmd.PackageSet
+	Standalone                   bool
 }
 
 type PartitionConfig struct {
@@ -104,6 +106,8 @@ func (img *DiskImage) InstantiateManifest(m *manifest.Manifest,
 		sp.Prep.Customizations.ExcludePaths = sysext.ExcludePaths
 		sp.Prep.Customizations.ExtensionRelease.Vars.ID = sysext.ExtensionReleaseID
 		sp.Prep.Customizations.ExtensionRelease.Vars.VersionID = sysext.ExtensionReleaseVersionID
+		sp.Prep.Customizations.ExtensionRelease.Vars.ImageID = sysext.ExtensionReleaseImageID
+		sp.Prep.Customizations.ExtensionRelease.Vars.ImageVersion = sysext.ExtensionReleaseImageVersion
 		sp.Prep.Customizations.ExtensionReleaseName = sysext.ExtensionReleaseName
 		sp.Prep.Customizations.ExtensionRelease.ExtensionReleaseStrict = sysext.ExtensionReleaseStrict
 		sp.Prep.Customizations.SELinux = img.OSCustomizations.SELinux
