@@ -7,13 +7,13 @@ exclude github.com/mattn/go-sqlite3 v2.0.3+incompatible
 require (
 	cloud.google.com/go/compute v1.69.0
 	github.com/BurntSushi/toml v1.6.0
-	github.com/aws/aws-sdk-go-v2 v1.49.0
+	github.com/aws/aws-sdk-go-v2 v1.49.1
 	github.com/aws/aws-sdk-go-v2/config v1.33.26
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.7
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.12
 	github.com/aws/aws-sdk-go-v2/service/autoscaling v1.82.3
 	github.com/aws/aws-sdk-go-v2/service/ec2 v1.352.0
-	github.com/aws/smithy-go v1.28.13
+	github.com/aws/smithy-go v1.29.0
 	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/getkin/kin-openapi v0.153.0
 	github.com/getsentry/sentry-go v0.50.0
