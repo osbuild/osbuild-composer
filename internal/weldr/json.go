@@ -96,22 +96,6 @@ type SourceListV1 struct {
 	Sources []string `json:"sources"`
 }
 
-// SourceInfoV0 is the response to a /source/info request
-type SourceInfoV0 struct {
-	Sources map[string]SourceConfigV0 `json:"sources"`
-	Errors  []ResponseError           `json:"errors"`
-}
-
-// SourceConfig returns a SourceConfig struct populated with the supported variables
-func (s *SourceInfoV0) SourceConfig(sourceName string) (ssc store.SourceConfig, ok bool) {
-	si, ok := s.Sources[sourceName]
-	if !ok {
-		return ssc, false
-	}
-
-	return si.SourceConfig(), true
-}
-
 // SourceConfig interface defines the common functions needed to query the SourceConfigV0/V1 structs
 type SourceConfig interface {
 	GetKey() string
