@@ -79,14 +79,6 @@ func (e *NotFoundError) Error() string {
 	return e.message
 }
 
-type NoLocalTargetError struct {
-	message string
-}
-
-func (e *NoLocalTargetError) Error() string {
-	return e.message
-}
-
 func New(stateDir *string, df *distrofactory.Factory, log *log.Logger) *Store {
 	var storeStruct storeV0
 	var db *jsondb.JSONDatabase
