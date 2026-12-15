@@ -2,6 +2,7 @@ package main_test
 
 import (
 	"fmt"
+	"net/url"
 	"testing"
 
 	"github.com/sirupsen/logrus"
@@ -59,4 +60,71 @@ func TestWorkerClientErrorFromNil(t *testing.T) {
 	assert.Equal(t, `Code: 23, Reason: rpmmd error in depsolve job, Details: <nil>`, clientErr.String())
 	assert.Equal(t, 1, len(hook.AllEntries()))
 	assert.Equal(t, "workerClientErrorFrom expected an error to be processed. Not nil", hook.LastEntry().Message)
+}
+
+func TestCompareBaseURL(t *testing.T) {
+	type testCase struct {
+		BaseURL  string
+		MTLSConf *worker.RepositoryMTLSConfig
+		BAConf   *worker.RepositoryBasicAuthConfig
+		Result   bool
+	}
+	baseurl, err := url.Parse("https://base.url/great/prefix")
+	assert.NoError(t, err)
+	testCases := map[string]testCase{
+		"good": {
+			BaseURL: "https://base.url/great/prefix/repo1",
+			MTLSConf: &worker.RepositoryMTLSConfig{
+				BaseURL: baseurl,
+			},
+			BAConf: &worker.RepositoryBasicAuthConfig{
+				BaseURL: baseurl,
+			},
+			Result: true,
+		},
+		"bad-prefix-mtls": {
+			BaseURL: "https://base.url/bad/prefix/repo1",
+			MTLSConf: &worker.RepositoryMTLSConfig{
+				BaseURL: baseurl,
+			},
+			Result: false,
+		},
+		"bad-prefix-ba": {
+			BaseURL: "https://base.url/bad/prefix/repo1",
+			BAConf: &worker.RepositoryBasicAuthConfig{
+				BaseURL: baseurl,
+			},
+			Result: false,
+		},
+		"bad-host": {
+			BaseURL: "https://bad-base.url/great/prefix/repo1",
+			BAConf: &worker.RepositoryBasicAuthConfig{
+				BaseURL: baseurl,
+			},
+			Result: false,
+		},
+		"bad-scheme": {
+			BaseURL: "http://base.url/great/prefix/repo1",
+			BAConf: &worker.RepositoryBasicAuthConfig{
+				BaseURL: baseurl,
+			},
+			Result: false,
+		},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			if tc.MTLSConf != nil {
+				result, err := tc.MTLSConf.CompareBaseURL(tc.BaseURL)
+				assert.NoError(t, err)
+				assert.Equal(t, tc.Result, result)
+			}
+			if tc.BAConf != nil {
+				result, err := tc.BAConf.CompareBaseURL(tc.BaseURL)
+				assert.NoError(t, err)
+				assert.Equal(t, tc.Result, result)
+			}
+		})
+	}
+
 }

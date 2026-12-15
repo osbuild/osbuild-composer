@@ -37,7 +37,7 @@ func (rmc *RepositoryMTLSConfig) CompareBaseURL(baseURLStr string) (bool, error)
 	if err != nil {
 		return false, err
 	}
-	return compareURL(rmc.BaseURL, baseURL)
+	return compareURL(baseURL, rmc.BaseURL)
 }
 
 // Used by both depsolve and osbuild jobs
@@ -69,7 +69,7 @@ func (rbc *RepositoryBasicAuthConfig) CompareBaseURL(baseURLStr string) (bool, e
 	if err != nil {
 		return false, err
 	}
-	return compareURL(rbc.BaseURL, baseURL)
+	return compareURL(baseURL, rbc.BaseURL)
 }
 
 func (rbc *RepositoryBasicAuthConfig) SetupRepoBasicAuth(repo *rpmmd.RepoConfig) error {
@@ -86,14 +86,16 @@ func (rbc *RepositoryBasicAuthConfig) SetupRepoBasicAuth(repo *rpmmd.RepoConfig)
 	return nil
 }
 
-func compareURL(urlA, urlB *url.URL) (bool, error) {
-	if urlA.Scheme != urlB.Scheme {
+// In order for the path prefix check to happen correctly, the second url should be the URL from the
+// worker config.
+func compareURL(repoURL, repoConfigURL *url.URL) (bool, error) {
+	if repoURL.Scheme != repoConfigURL.Scheme {
 		return false, nil
 	}
-	if urlA.Host != urlB.Host {
+	if repoURL.Host != repoConfigURL.Host {
 		return false, nil
 	}
-	if !strings.HasPrefix(urlA.Path, urlB.Path) {
+	if !strings.HasPrefix(repoURL.Path, repoConfigURL.Path) {
 		return false, nil
 	}
 
