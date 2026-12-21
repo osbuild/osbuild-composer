@@ -11,7 +11,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/config v1.34.2
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.2
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.16
-	github.com/aws/aws-sdk-go-v2/service/autoscaling v1.83.1
+	github.com/aws/aws-sdk-go-v2/service/autoscaling v1.84.2
 	github.com/aws/aws-sdk-go-v2/service/ec2 v1.354.0
 	github.com/aws/smithy-go v1.31.2
 	github.com/coreos/go-systemd/v22 v22.8.0
