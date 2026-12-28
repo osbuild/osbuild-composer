@@ -30,7 +30,7 @@ require (
 	github.com/labstack/gommon v0.5.0
 	github.com/oapi-codegen/oapi-codegen/v2 v2.8.2
 	github.com/oapi-codegen/runtime v1.8.0
-	github.com/openshift-online/ocm-sdk-go v0.1.522
+	github.com/openshift-online/ocm-sdk-go v0.1.523
 	github.com/osbuild/blueprint v1.36.0
 	github.com/osbuild/image-builder v0.274.1-0.20261207140502-5cd2bda6249b
 	github.com/osbuild/osbuild-composer/pkg/splunk_logger v0.0.0-20240814102216-0239db53236d
