@@ -9,6 +9,7 @@ import (
 
 	"github.com/aws/smithy-go"
 	internales "github.com/aws/smithy-go/internal/eventstream"
+	"github.com/aws/smithy-go/internal/serde"
 	internalsync "github.com/aws/smithy-go/internal/sync"
 	"github.com/aws/smithy-go/traits"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
@@ -84,8 +85,12 @@ func (p *Protocol) SerializeRequest(
 	}
 
 	ss := internalquery.NewShapeSerializer(schema.ID().Name, p.version)
+	defer ss.Close()
 	if schema.Input != nil {
 		in.Serialize(ss)
+	}
+	if err := serde.SerializationError(ss); err != nil {
+		return &smithy.SerializationError{Err: err}
 	}
 
 	sreq, err := req.SetStream(bytes.NewReader(ss.Bytes()))
@@ -111,7 +116,7 @@ func (p *Protocol) DeserializeResponse(
 
 	// NOTE: payload aliases the pooled buffer, which is reused for the next
 	// response, so nothing may retain a reference into it past this call.
-	buf, err := p.bufs.Get(resp.Body)
+	buf, err := p.bufs.Get(resp.Body, resp.ContentLength)
 	if err != nil {
 		return &smithy.DeserializationError{Err: err}
 	}
@@ -131,7 +136,11 @@ func (p *Protocol) DeserializeResponse(
 		return &smithy.DeserializationError{Err: err}
 	}
 
-	return out.Deserialize(sd)
+	if err := out.Deserialize(sd); err != nil {
+		return &smithy.DeserializationError{Err: err}
+	}
+
+	return nil
 }
 
 func (p *Protocol) deserializeError(types *smithy.TypeRegistry, resp *smithyhttp.Response) error {

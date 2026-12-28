@@ -8,9 +8,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unsafe"
 
 	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/document"
+	"github.com/aws/smithy-go/internal/bignum"
+	"github.com/aws/smithy-go/internal/serde"
 	"github.com/aws/smithy-go/traits"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
@@ -43,7 +46,7 @@ type ShapeDeserializer struct {
 
 	inPrefixMap  bool
 	prefixValue  string
-	prefixKeys   []string
+	prefixKeys   []prefixHeader
 	prefixKeyIdx int
 }
 
@@ -72,12 +75,14 @@ func (d *ShapeDeserializer) ReadStruct(s *smithy.Schema) error {
 	}
 
 	d.topLevel = s
-	for _, member := range s.Members() {
-		if _, ok := smithy.SchemaTrait[*traits.HTTPPayload](member); ok {
-			d.hasPayload = true
-		}
-		if d.isBindingSet(member) {
-			d.bindings = append(d.bindings, member)
+	ext := getExt(s)
+	d.hasPayload = ext.hasPayload
+	if len(ext.outputBindings) > 0 {
+		d.bindings = make([]*smithy.Schema, 0, len(ext.outputBindings))
+		for _, member := range ext.outputBindings {
+			if d.isBindingSet(member) {
+				d.bindings = append(d.bindings, member)
+			}
 		}
 	}
 
@@ -143,8 +148,17 @@ func (d *ShapeDeserializer) ReadString(s *smithy.Schema, v *string) error {
 		}
 	}
 	if d.inPrefixMap {
-		key := d.prefixKeys[d.prefixKeyIdx-1]
-		*v = d.response.Header.Get(d.prefixValue + key)
+		h := d.prefixKeys[d.prefixKeyIdx-1]
+		// Get would find a canonical name as it is, so only other names need
+		// to be joined back together and canonicalized
+		if isCanonicalHeaderName(h.name) && isHeaderToken(d.prefixValue) {
+			*v = ""
+			if vs := d.response.Header[h.name]; len(vs) > 0 {
+				*v = vs[0]
+			}
+			return nil
+		}
+		*v = d.response.Header.Get(d.prefixValue + h.key)
 		return nil
 	}
 	return d.body.ReadString(s, v)
@@ -356,7 +370,10 @@ func (d *ShapeDeserializer) ReadMap(s *smithy.Schema) error {
 	canon := http.CanonicalHeaderKey(ph.Prefix)
 	for name := range d.response.Header {
 		if len(name) > len(canon) && strings.EqualFold(name[:len(canon)], canon) {
-			d.prefixKeys = append(d.prefixKeys, strings.ToLower(name[len(canon):]))
+			if d.prefixKeys == nil {
+				d.prefixKeys = make([]prefixHeader, 0, len(d.response.Header))
+			}
+			d.prefixKeys = append(d.prefixKeys, prefixHeader{strings.ToLower(name[len(canon):]), name})
 		}
 	}
 
@@ -373,7 +390,7 @@ func (d *ShapeDeserializer) ReadMapKey(s *smithy.Schema) (string, bool, error) {
 		d.inPrefixMap = false
 		return "", false, nil
 	}
-	key := d.prefixKeys[d.prefixKeyIdx]
+	key := d.prefixKeys[d.prefixKeyIdx].key
 	d.prefixKeyIdx++
 	return key, true, nil
 }
@@ -407,8 +424,8 @@ func (d *ShapeDeserializer) isBindingSet(schema *smithy.Schema) bool {
 		return len(d.response.Header.Values(name)) > 0
 	}
 
-	if trait, ok := isHTTPPrefixHeaders(schema); ok {
-		canon := http.CanonicalHeaderKey(trait.Prefix)
+	if _, ok := isHTTPPrefixHeaders(schema); ok {
+		canon := getExt(schema).headerPrefix
 		for name := range d.response.Header {
 			if len(name) > len(canon) && strings.EqualFold(name[:len(canon)], canon) {
 				return true
@@ -437,7 +454,8 @@ func (d *ShapeDeserializer) readHeaderString(s *smithy.Schema) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		hv = string(b)
+		// b is not used again, so the string can take it over
+		hv = serde.UnsafeString(b)
 	}
 	return hv, nil
 }
@@ -494,14 +512,58 @@ func readHeaderFloat[T floatn](d *ShapeDeserializer, s *smithy.Schema, v *T) err
 	return nil
 }
 
-// ReadBigInt is unimplemented and will return an error.
-func (d *ShapeDeserializer) ReadBigInt(_ *smithy.Schema, _ *big.Int) error {
-	return fmt.Errorf("unimplemented")
+// ReadBigInt implements [smithy.ShapeDeserializer].
+//
+// A header-bound bigInteger is decimal text; anything else is delegated to the
+// body deserializer.
+func (d *ShapeDeserializer) ReadBigInt(s *smithy.Schema, v **big.Int) error {
+	if !d.inHeaderList && !d.isCurrentBinding(s) {
+		return d.body.ReadBigInt(s, v)
+	}
+	n, err := bignum.ParseInteger(readOnlyBytes(strings.TrimSpace(d.headerText(s))))
+	if err != nil {
+		return fmt.Errorf("deserialize bigInteger: %w", err)
+	}
+	*v = n
+	return nil
 }
 
-// ReadBigFloat is unimplemented and will return an error.
-func (d *ShapeDeserializer) ReadBigFloat(_ *smithy.Schema, _ *big.Float) error {
-	return fmt.Errorf("unimplemented")
+// ReadBigDecimal implements [smithy.ShapeDeserializer].
+//
+// A header-bound bigDecimal is decimal text; anything else is delegated to the
+// body deserializer.
+func (d *ShapeDeserializer) ReadBigDecimal(s *smithy.Schema, v **smithy.BigDecimal) error {
+	if !d.inHeaderList && !d.isCurrentBinding(s) {
+		return d.body.ReadBigDecimal(s, v)
+	}
+	dec, err := bignum.ParseDecimal(readOnlyBytes(strings.TrimSpace(d.headerText(s))))
+	if err != nil {
+		return fmt.Errorf("deserialize bigDecimal: %w", err)
+	}
+	*v = &dec
+	return nil
+}
+
+// prefixHeader is a response header matched by @httpPrefixHeaders.
+type prefixHeader struct {
+	key  string // as given to the caller: the name after the prefix, lowercased
+	name string // the whole name, as the response has it
+}
+
+// readOnlyBytes returns the bytes of s without copying them. The number parsers
+// only read their input.
+func readOnlyBytes(s string) []byte {
+	return unsafe.Slice(unsafe.StringData(s), len(s))
+}
+
+// headerText returns the raw header text bound to the given schema, taking the
+// next value when reading through a header list.
+func (d *ShapeDeserializer) headerText(s *smithy.Schema) string {
+	if d.inHeaderList {
+		return d.nextHeaderValue()
+	}
+	name, _ := isHTTPHeader(s)
+	return d.response.Header.Get(name)
 }
 
 // HasBlobPayload reports whether the given output shape binds a blob member as

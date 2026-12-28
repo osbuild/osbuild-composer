@@ -9,9 +9,11 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/document"
+	"github.com/aws/smithy-go/internal/bignum"
 	"github.com/aws/smithy-go/internal/serde"
 	smithytime "github.com/aws/smithy-go/time"
 	"github.com/aws/smithy-go/traits"
@@ -34,6 +36,9 @@ type deserCtx struct {
 
 // ShapeDeserializer implements unmarshaling of JSON into Smithy shapes.
 type ShapeDeserializer struct {
+	// unquoted holds the last string that had escapes to resolve
+	unquoted []byte
+
 	p    parser
 	head serde.Stack[deserCtx]
 	opts Options
@@ -55,10 +60,6 @@ var deserPool = sync.Pool{
 
 // NewShapeDeserializer creates a new ShapeDeserializer.
 func NewShapeDeserializer(p []byte, opts ...func(*Options)) *ShapeDeserializer {
-	o := Options{}
-	for _, fn := range opts {
-		fn(&o)
-	}
 	d := deserPool.Get().(*ShapeDeserializer)
 	d.p.p = p
 	d.p.i = 0
@@ -67,13 +68,27 @@ func NewShapeDeserializer(p []byte, opts ...func(*Options)) *ShapeDeserializer {
 	d.p.stack.Reset()
 	d.head.Reset()
 	d.peeked = nil
-	d.opts = o
+	d.opts = Options{}
+	for _, fn := range opts {
+		fn(&d.opts)
+	}
 	d.arena.Reset(len(p) / serde.ArenaPayloadFactor)
+	d.p.arena = &d.arena
 	return d
 }
 
-// Close returns the deserializer to the pool for reuse.
+// Close returns the deserializer to the pool for reuse. The deserializer must
+// not be used afterwards. Values it has read remain valid.
 func (d *ShapeDeserializer) Close() {
+	// drop references to the payload and the arena so the pool does not pin them
+	d.p.p = nil
+	d.p.stack.Reset()
+	d.head.Reset()
+	d.peeked = nil
+	d.arena.Reset(0)
+	if cap(d.unquoted) > 64<<10 {
+		d.unquoted = nil
+	}
 	deserPool.Put(d)
 }
 
@@ -301,7 +316,7 @@ func (d *ShapeDeserializer) ReadString(s *smithy.Schema, v *string) error {
 // ReadTime implements [smithy.ShapeDeserializer].
 func (d *ShapeDeserializer) ReadTime(schema *smithy.Schema, v *time.Time) error {
 	format := "epoch-seconds"
-	if t, ok := smithy.SchemaTrait[*traits.TimestampFormat](schema); ok {
+	if t, ok := smithy.SchemaTrait[*traits.TimestampFormat](schema); ok && !d.opts.IgnoreTimestampFormat {
 		format = t.Format
 	}
 
@@ -314,30 +329,31 @@ func (d *ShapeDeserializer) ReadTime(schema *smithy.Schema, v *time.Time) error 
 		*v = smithytime.ParseEpochSeconds(n)
 		return nil
 	case "date-time":
-		var s string
-		if err := d.ReadString(schema, &s); err != nil {
-			return err
-		}
-		t, err := smithytime.ParseDateTime(s)
-		if err != nil {
-			return err
-		}
-		*v = t
-		return nil
+		return d.readTimeString(v, smithytime.ParseDateTime)
 	case "http-date":
-		var s string
-		if err := d.ReadString(schema, &s); err != nil {
-			return err
-		}
-		t, err := smithytime.ParseHTTPDate(s)
-		if err != nil {
-			return err
-		}
-		*v = t
-		return nil
+		return d.readTimeString(v, smithytime.ParseHTTPDate)
 	default:
 		return fmt.Errorf("unknown timestamp format: %s", format)
 	}
+}
+
+func (d *ShapeDeserializer) readTimeString(v *time.Time, parse func(string) (time.Time, error)) error {
+	s, ok, err := d.readTimeText()
+	if err != nil {
+		return err
+	}
+	// a null is parsed as the empty string, which fails
+	if !ok {
+		s = ""
+	}
+	t, err := parse(s)
+	if err != nil {
+		// parse again so the error does not refer to the payload
+		_, err = parse(strings.Clone(s))
+		return err
+	}
+	*v = t
+	return nil
 }
 
 // ReadBlob implements [smithy.ShapeDeserializer].
@@ -594,10 +610,39 @@ func unquote(tok []byte) (string, error) {
 }
 
 func (d *ShapeDeserializer) unquoteArena(tok []byte) (string, error) {
-	if s, ok := stdlib.UnquoteBytes(tok); ok {
+	if s, ok := d.unquoteTemp(tok); ok {
 		return d.arena.String(s), nil
 	}
 	return "", fmt.Errorf("cannot unquote %s", tok)
+}
+
+// unquoteTemp unquotes tok for immediate use. The result is valid until the
+// next call.
+func (d *ShapeDeserializer) unquoteTemp(tok []byte) ([]byte, bool) {
+	if need := len(tok) + 2*utf8.UTFMax; need > cap(d.unquoted) {
+		d.unquoted = make([]byte, max(need, 64))
+	}
+	return stdlib.UnquoteBytesScratch(tok, d.unquoted[:0])
+}
+
+// readTimeText reads a string that is only to be parsed. Unlike ReadString it
+// makes no copy, so the result must not be kept.
+func (d *ShapeDeserializer) readTimeText() (string, bool, error) {
+	tok, err := d.next()
+	if err != nil || tok == nil {
+		return "", false, err
+	}
+	if !isS(tok) {
+		return "", false, fmt.Errorf("expected string, got %s", tok)
+	}
+	if !d.p.escaped {
+		return serde.UnsafeString(tok[1 : len(tok)-1]), true, nil
+	}
+	s, ok := d.unquoteTemp(tok)
+	if !ok {
+		return "", false, fmt.Errorf("cannot unquote %s", tok)
+	}
+	return serde.UnsafeString(s), true, nil
 }
 
 func memberFromToken(s *smithy.Schema, tok []byte, escaped bool) (*smithy.Schema, error) {
@@ -651,14 +696,87 @@ func isRCB(tok []byte) bool { return tok[0] == '}' }
 func isLSB(tok []byte) bool { return tok[0] == '[' }
 func isRSB(tok []byte) bool { return tok[0] == ']' }
 
-// ReadBigInt is unimplemented and will return an error.
-func (d *ShapeDeserializer) ReadBigInt(_ *smithy.Schema, _ *big.Int) error {
-	return fmt.Errorf("unimplemented")
+// ReadBigInt implements [smithy.ShapeDeserializer].
+//
+// Both the JSON number and JSON string encodings are accepted regardless of
+// [Options.UseStringForArbitraryPrecision], since that setting governs what
+// this codec writes, not what a peer may send.
+func (d *ShapeDeserializer) ReadBigInt(s *smithy.Schema, v **big.Int) error {
+	if isNil, err := d.ReadNil(s); isNil || err != nil {
+		return err
+	}
+	text, quoted, err := d.readNumericText("bigInteger")
+	if err != nil {
+		return err
+	}
+	parse := bignum.ParseInteger
+	if quoted && d.opts.StrictArbitraryPrecision {
+		parse = bignum.ParseIntegerStrict
+	}
+	n, err := parse(text)
+	if err != nil {
+		return fmt.Errorf("deserialize bigInteger: %w", err)
+	}
+	*v = n
+	return nil
 }
 
-// ReadBigFloat is unimplemented and will return an error.
-func (d *ShapeDeserializer) ReadBigFloat(_ *smithy.Schema, _ *big.Float) error {
-	return fmt.Errorf("unimplemented")
+// ReadBigDecimal implements [smithy.ShapeDeserializer].
+//
+// Both the JSON number and JSON string encodings are accepted regardless of
+// [Options.UseStringForArbitraryPrecision]. Both precision and scale survive,
+// since the mantissa/exponent decomposition is exact.
+func (d *ShapeDeserializer) ReadBigDecimal(s *smithy.Schema, v **smithy.BigDecimal) error {
+	if isNil, err := d.ReadNil(s); isNil || err != nil {
+		return err
+	}
+	text, quoted, err := d.readNumericText("bigDecimal")
+	if err != nil {
+		return err
+	}
+	parse := bignum.ParseDecimal
+	if quoted && d.opts.StrictArbitraryPrecision {
+		parse = bignum.ParseDecimalStrict
+	}
+	dec, err := parse(text)
+	if err != nil {
+		return fmt.Errorf("deserialize bigDecimal: %w", err)
+	}
+	*v = &dec
+	return nil
+}
+
+// readNumericText returns the next token's decimal text, accepting either a bare
+// JSON number or a JSON string holding one. The second result reports whether
+// it was a string.
+//
+// The returned bytes are copied out of the parse buffer, which is pooled and
+// reused once the deserializer is closed.
+func (d *ShapeDeserializer) readNumericText(what string) ([]byte, bool, error) {
+	tok, err := d.next()
+	if err != nil {
+		return nil, false, err
+	}
+	if len(tok) == 0 {
+		return nil, false, fmt.Errorf("expected %s, got empty token", what)
+	}
+
+	if isS(tok) {
+		if d.p.escaped {
+			s, err := unquote(tok)
+			if err != nil {
+				return nil, false, err
+			}
+			return []byte(s), true, nil
+		}
+		return tok[1 : len(tok)-1], true, nil
+	}
+
+	if isLCB(tok) || isLSB(tok) || isT(tok) || isF(tok) {
+		return nil, false, fmt.Errorf("expected %s, got %s", what, tok)
+	}
+
+	return tok, false, nil
 }
 
 // DirectReadStruct is a concrete-type fast path that avoids interface dispatch.

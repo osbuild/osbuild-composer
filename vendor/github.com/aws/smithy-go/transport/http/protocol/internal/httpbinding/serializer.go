@@ -6,14 +6,16 @@ import (
 	"fmt"
 	"io"
 	"math/big"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
+	"unsafe"
 
 	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/document"
 	httpbinding "github.com/aws/smithy-go/encoding/httpbinding"
+	"github.com/aws/smithy-go/internal/bignum"
+	"github.com/aws/smithy-go/internal/serde"
 	"github.com/aws/smithy-go/traits"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	awsjson "github.com/aws/smithy-go/transport/http/protocol/internal/json"
@@ -46,6 +48,10 @@ type ShapeSerializer struct {
 	mapPrefix  string
 	currentKey string
 
+	// err is the first error hit while writing a bound value. It does not
+	// stop further writes.
+	err error
+
 	listMode     listBindingMode
 	listName     string
 	listHasItems bool
@@ -53,11 +59,18 @@ type ShapeSerializer struct {
 	noBody           bool
 	hasStructPayload bool
 
+	omitEmptyStructPayload bool
+
 	depth int
 }
 
 // ShapeSerializerOptions configures a ShapeSerializer.
-type ShapeSerializerOptions struct{}
+type ShapeSerializerOptions struct {
+	// OmitEmptyStructPayload sends no body, instead of the JSON "{}", when the
+	// operation's @httpPayload structure member is unset. "{}" is only
+	// meaningful to JSON protocols.
+	OmitEmptyStructPayload bool
+}
 
 // NewShapeSerializer creates a ShapeSerializer for the given operation schema
 // and request. It handles the initial setup from use of an
@@ -66,6 +79,11 @@ func NewShapeSerializer(op *smithy.Schema, req *smithyhttp.Request, in smithy.Sh
 	httpTrait, ok := smithy.SchemaTrait[*traits.HTTP](op)
 	if !ok {
 		return nil, fmt.Errorf("no @http trait on op schema")
+	}
+
+	var o ShapeSerializerOptions
+	for _, fn := range opts {
+		fn(&o)
 	}
 
 	req.Method = httpTrait.Method
@@ -86,9 +104,10 @@ func NewShapeSerializer(op *smithy.Schema, req *smithyhttp.Request, in smithy.Sh
 	}
 
 	return &ShapeSerializer{
-		request: req,
-		encoder: enc,
-		input:   in,
+		request:                req,
+		encoder:                enc,
+		input:                  in,
+		omitEmptyStructPayload: o.OmitEmptyStructPayload,
 	}, nil
 }
 
@@ -100,7 +119,8 @@ func NewShapeSerializer(op *smithy.Schema, req *smithyhttp.Request, in smithy.Sh
 //  1. Streaming payload (input implements StreamingInput with non-nil stream)
 //  2. Raw payload bytes (blob/string member with @httpPayload)
 //  3. Serialized protocol body (e.g. JSON)
-//  4. Empty struct payload (struct member with @httpPayload, sends "{}")
+//  4. Empty struct payload (struct member with @httpPayload, sends "{}" unless
+//     OmitEmptyStructPayload is set)
 func (s *ShapeSerializer) Build(in smithy.Serializable, defaultContentType string) error {
 	req := s.request
 
@@ -132,7 +152,7 @@ func (s *ShapeSerializer) Build(in smithy.Serializable, defaultContentType strin
 	}
 
 	// (4) empty struct @httpPayload
-	if len(payload) == 0 && s.hasStructPayload {
+	if len(payload) == 0 && s.hasStructPayload && !s.omitEmptyStructPayload {
 		payload = []byte("{}")
 		contentType = defaultContentType
 	}
@@ -209,11 +229,11 @@ func (s *ShapeSerializer) Bytes() []byte {
 }
 
 func isHTTPHeader(schema *smithy.Schema) (string, bool) {
-	h, ok := smithy.SchemaTrait[*traits.HTTPHeader](schema)
-	if !ok {
+	if _, ok := smithy.SchemaTrait[*traits.HTTPHeader](schema); !ok {
 		return "", false
 	}
-	return http.CanonicalHeaderKey(h.Name), true
+	// canonicalizing allocates, so it is done once per member
+	return getExt(schema).headerName, true
 }
 
 func isHTTPLabel(schema *smithy.Schema) bool {
@@ -238,15 +258,6 @@ func isHTTPPrefixHeaders(schema *smithy.Schema) (*traits.HTTPPrefixHeaders, bool
 func isHTTPQueryParams(schema *smithy.Schema) bool {
 	_, ok := smithy.SchemaTrait[*traits.HTTPQueryParams](schema)
 	return ok
-}
-
-func hasBodyMembers(schema *smithy.Schema) bool {
-	for _, member := range schema.Members() {
-		if !isHTTPBound(member) {
-			return true
-		}
-	}
-	return false
 }
 
 func isHTTPBound(schema *smithy.Schema) bool {
@@ -275,7 +286,7 @@ func isHTTPBound(schema *smithy.Schema) bool {
 func (s *ShapeSerializer) WriteString(schema *smithy.Schema, v string) {
 	switch s.mapMode {
 	case mapModePrefixHeaders:
-		s.encoder.SetHeader(http.CanonicalHeaderKey(s.mapPrefix + s.currentKey)).String(v)
+		s.encoder.SetHeader(canonicalHeaderName(s.mapPrefix, s.currentKey)).String(v)
 		return
 	case mapModeQueryParams:
 		s.encoder.AddQuery(s.currentKey).String(v)
@@ -300,12 +311,25 @@ func (s *ShapeSerializer) WriteString(schema *smithy.Schema, v string) {
 		}
 		s.encoder.SetHeader(bn).String(v)
 	case bindLabel:
-		s.encoder.SetURI(bn).String(v)
+		// an empty label collapses the path, e.g. "/{Bucket}/{Key+}" with
+		// Key "" is sent as "/bucket/"
+		if v == "" {
+			s.setErr(fmt.Errorf("input member %s must not be empty", bn))
+			return
+		}
+		if err := s.encoder.SetURI(bn).String(v); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).String(v)
 	default:
 		if isHTTPPayload(schema) {
-			s.httpPayload = []byte(v)
+			// the payload is only ever read, through a bytes.Reader, so it can
+			// share the string's memory
+			s.httpPayload = []byte{}
+			if len(v) > 0 {
+				s.httpPayload = unsafe.Slice(unsafe.StringData(v), len(v))
+			}
 			s.httpPayloadContentType = "text/plain"
 			return
 		}
@@ -325,7 +349,9 @@ func (s *ShapeSerializer) WriteBool(schema *smithy.Schema, v bool) {
 	case bindHeader:
 		s.encoder.SetHeader(bn).Boolean(v)
 	case bindLabel:
-		s.encoder.SetURI(bn).Boolean(v)
+		if err := s.encoder.SetURI(bn).Boolean(v); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).Boolean(v)
 	default:
@@ -345,7 +371,9 @@ func (s *ShapeSerializer) WriteInt8(schema *smithy.Schema, v int8) {
 	case bindHeader:
 		s.encoder.SetHeader(bn).Byte(v)
 	case bindLabel:
-		s.encoder.SetURI(bn).Byte(v)
+		if err := s.encoder.SetURI(bn).Byte(v); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).Byte(v)
 	default:
@@ -365,7 +393,9 @@ func (s *ShapeSerializer) WriteInt16(schema *smithy.Schema, v int16) {
 	case bindHeader:
 		s.encoder.SetHeader(bn).Short(v)
 	case bindLabel:
-		s.encoder.SetURI(bn).Short(v)
+		if err := s.encoder.SetURI(bn).Short(v); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).Short(v)
 	default:
@@ -385,7 +415,9 @@ func (s *ShapeSerializer) WriteInt32(schema *smithy.Schema, v int32) {
 	case bindHeader:
 		s.encoder.SetHeader(bn).Integer(v)
 	case bindLabel:
-		s.encoder.SetURI(bn).Integer(v)
+		if err := s.encoder.SetURI(bn).Integer(v); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).Integer(v)
 	default:
@@ -405,7 +437,9 @@ func (s *ShapeSerializer) WriteInt64(schema *smithy.Schema, v int64) {
 	case bindHeader:
 		s.encoder.SetHeader(bn).Long(v)
 	case bindLabel:
-		s.encoder.SetURI(bn).Long(v)
+		if err := s.encoder.SetURI(bn).Long(v); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).Long(v)
 	default:
@@ -425,7 +459,9 @@ func (s *ShapeSerializer) WriteFloat32(schema *smithy.Schema, v float32) {
 	case bindHeader:
 		s.encoder.SetHeader(bn).Float(v)
 	case bindLabel:
-		s.encoder.SetURI(bn).Float(v)
+		if err := s.encoder.SetURI(bn).Float(v); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).Float(v)
 	default:
@@ -445,7 +481,9 @@ func (s *ShapeSerializer) WriteFloat64(schema *smithy.Schema, v float64) {
 	case bindHeader:
 		s.encoder.SetHeader(bn).Double(v)
 	case bindLabel:
-		s.encoder.SetURI(bn).Double(v)
+		if err := s.encoder.SetURI(bn).Double(v); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).Double(v)
 	default:
@@ -483,7 +521,9 @@ func (s *ShapeSerializer) WriteTime(schema *smithy.Schema, v time.Time) {
 	case bindHeader:
 		s.encoder.SetHeader(bn).String(formatTimestamp(schema, "http-date", v))
 	case bindLabel:
-		s.encoder.SetURI(bn).String(formatTimestamp(schema, "date-time", v))
+		if err := s.encoder.SetURI(bn).String(formatTimestamp(schema, "date-time", v)); err != nil {
+			s.setErr(err)
+		}
 	case bindQuery:
 		s.encoder.SetQuery(bn).String(formatTimestamp(schema, "date-time", v))
 	default:
@@ -576,22 +616,15 @@ func (s *ShapeSerializer) WriteStruct(schema *smithy.Schema) {
 		return
 	}
 
-	for _, m := range schema.Members() {
-		if !isHTTPPayload(m) {
-			continue
-		}
-
-		if _, ok := smithy.SchemaTrait[*traits.Streaming](m); ok {
-			s.streamingContentType = "application/octet-stream"
-			if mt, ok := smithy.SchemaTrait[*traits.MediaType](m); ok {
-				s.streamingContentType = mt.Type
-			}
-		} else if m.Type() == smithy.ShapeTypeStructure {
-			s.hasStructPayload = true
-		}
+	ext := getExt(schema)
+	if ext.streamingContentType != "" {
+		s.streamingContentType = ext.streamingContentType
+	}
+	if ext.hasStructPayload {
+		s.hasStructPayload = true
 	}
 
-	if !hasBodyMembers(schema) {
+	if !ext.hasBodyMembers {
 		s.noBody = true
 		return
 	}
@@ -629,12 +662,81 @@ func (s *ShapeSerializer) WriteNil(schema *smithy.Schema) {
 
 // WriteBigInt implements [smithy.ShapeSerializer].
 func (s *ShapeSerializer) WriteBigInt(schema *smithy.Schema, v *big.Int) {
-	s.input.WriteBigInt(schema, v)
+	if v == nil {
+		s.writeNilBig(schema, func() { s.input.WriteBigInt(schema, v) })
+		return
+	}
+
+	text, err := bignum.FormatInteger(v)
+	if err != nil {
+		s.setErr(fmt.Errorf("serialize bigInteger: %w", err))
+		return
+	}
+
+	s.writeBigText(schema, string(text), func() { s.input.WriteBigInt(schema, v) })
 }
 
-// WriteBigFloat implements [smithy.ShapeSerializer].
-func (s *ShapeSerializer) WriteBigFloat(schema *smithy.Schema, v *big.Float) {
-	s.input.WriteBigFloat(schema, v)
+// WriteBigDecimal implements [smithy.ShapeSerializer].
+func (s *ShapeSerializer) WriteBigDecimal(schema *smithy.Schema, v *smithy.BigDecimal) {
+	if v == nil {
+		s.writeNilBig(schema, func() { s.input.WriteBigDecimal(schema, v) })
+		return
+	}
+
+	text, err := bignum.FormatDecimal(*v)
+	if err != nil {
+		s.setErr(fmt.Errorf("serialize bigDecimal: %w", err))
+		return
+	}
+
+	s.writeBigText(schema, string(text), func() { s.input.WriteBigDecimal(schema, v) })
+}
+
+// SerializationError returns the first error hit while writing a value, either
+// by this serializer or by the one writing the body.
+func (s *ShapeSerializer) SerializationError() error {
+	if s.err != nil {
+		return s.err
+	}
+	return serde.SerializationError(s.input)
+}
+
+func (s *ShapeSerializer) setErr(err error) {
+	if s.err == nil {
+		s.err = err
+	}
+}
+
+// writeNilBig writes a nil bigInteger or bigDecimal. Only a member in the body
+// can hold it, as null. A bound member has no text to write, so a nil is
+// dropped rather than leaked into the body.
+func (s *ShapeSerializer) writeNilBig(schema *smithy.Schema, body func()) {
+	if bt, _ := s.resolveBinding(schema); bt == bindBody {
+		body()
+	}
+}
+
+// writeBigText writes the decimal text of a bigInteger or bigDecimal to
+// its HTTP binding. Members with no binding go to the body through body.
+func (s *ShapeSerializer) writeBigText(schema *smithy.Schema, text string, body func()) {
+	bt, bn := s.resolveBinding(schema)
+	switch bt {
+	case bindHeaderList:
+		s.encoder.AddHeader(bn).String(text)
+		s.listHasItems = true
+	case bindQueryList:
+		s.encoder.AddQuery(bn).String(text)
+	case bindHeader:
+		s.encoder.SetHeader(bn).String(text)
+	case bindLabel:
+		if err := s.encoder.SetURI(bn).String(text); err != nil {
+			s.setErr(err)
+		}
+	case bindQuery:
+		s.encoder.SetQuery(bn).String(text)
+	default:
+		body()
+	}
 }
 
 // WriteDocument implements [smithy.ShapeSerializer].
@@ -642,6 +744,7 @@ func (s *ShapeSerializer) WriteDocument(schema *smithy.Schema, v document.Value)
 	if isHTTPPayload(schema) {
 		// httpPayload document: serialize to raw bytes for the body.
 		doc := awsjson.NewShapeSerializer()
+		defer doc.Close()
 		doc.WriteDocument(schema, v)
 		s.httpPayload = doc.Bytes()
 		s.httpPayloadContentType = "application/json"
